@@ -481,6 +481,8 @@ static int container_mode(int argc, char **argv, FILE *json_out) {
                 return 1;
             }
             inject = argv[i];
+        } else if (strcmp(a, "--container") == 0) {
+            /* no-op: accepted for device-mode invocation (cbm-tool <dev> --container) */
         } else {
             fprintf(stderr, "Error: unknown container option '%s'\n", a);
             print_container_usage(argv[0]);
@@ -523,6 +525,23 @@ static int container_mode(int argc, char **argv, FILE *json_out) {
         return 1;
     }
     printf("Crypto initialized\n");
+
+    /* Offset validation for block-device targets. */
+    if (cbm_file_is_blockdev(path)) {
+        int _fd = open(path, O_RDONLY);
+        if (_fd >= 0) {
+            long long _cap = 0;
+            if (ioctl(_fd, 0x80081272ULL, &_cap) == 0 && _cap > 0) {
+                if (offset < 0 || (long long)CBM_CONTAINER_SIZE > _cap - offset) {
+                    fprintf(stderr, "Error: offset %lld + %d exceeds device capacity %lld\n",
+                            offset, CBM_CONTAINER_SIZE, _cap);
+                    close(_fd);
+                    goto out;
+                }
+            }
+            close(_fd);
+        }
+    }
 
     if (cbm_file_read(path, offset, orig_cipher, CBM_CONTAINER_SIZE) != 0) {
         fprintf(stderr, "Error: failed to read %d bytes from '%s' at offset %lld\n",
@@ -1877,8 +1896,29 @@ int main(int argc, char **argv) {
         rc = recon_cli_ex(argc, argv, stdout, stderr, json_out);
     else if (argc >= 2 && strcmp(argv[1], "telemetry") == 0)
         rc = telemetry_cli_ex(argc, argv, stdout, stderr, json_out);
-    else if (argc > 1)
-        rc = verify_device(argv[1]);
+    else if (argc > 1) {
+        int has_container = 0;
+        for (int i = 2; i < argc; i++) {
+            if (strcmp(argv[i], "--container") == 0) { has_container = 1; break; }
+        }
+        if (has_container) {
+            /* Rebuild argv as "container <path> [opts]" for container_mode. */
+            char **nargv = (char **)malloc((size_t)(argc + 1) * sizeof(char *));
+            if (!nargv) { rc = 1; goto done; }
+            nargv[0] = argv[0];
+            nargv[1] = (char *)"container";
+            nargv[2] = argv[1];
+            int ni = 3;
+            for (int i = 2; i < argc; i++) {
+                if (strcmp(argv[i], "--container") == 0) continue;
+                nargv[ni++] = argv[i];
+            }
+            nargv[ni] = NULL;
+            rc = container_mode(ni, nargv, json_out);
+            free(nargv);
+        } else
+            rc = verify_device(argv[1]);
+    }
     else if (selftest() != 0)
         rc = 1;
     else
