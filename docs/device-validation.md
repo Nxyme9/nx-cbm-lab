@@ -36,3 +36,23 @@ sector restored and re-verified.
 - Controller firmware version: not queried.
 
 These are firmware-internal (see [GAPS.md](../GAPS.md), Gap 3).
+## File-level container mode on block devices
+
+`cbm-tool <blockdev> --container` runs the full 85688-byte CBM container path on the
+device (read, TEA-decrypt, inspect, re-encrypt, verify roundtrip) instead of the
+default 512-byte scratch smoke test. Read-only by default; no device write is
+performed unless `--write-back` or `--output` is given.
+
+```bash
+# Read-only container roundtrip on a device (no write):
+cbm-tool /dev/sde --container
+
+# Read the container, inject a new body, write back with paced writes:
+cbm-tool /dev/sde --container --offset 0 --inject newbody.bin --write-back
+
+# Dump the decrypted body to a file:
+cbm-tool /dev/sde --container --dump-plain body.bin
+```
+
+Offset validation: `--offset` is checked against `BLKGETSIZE64` before any read;
+an offset that would put the container past the device capacity is rejected.
