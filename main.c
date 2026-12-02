@@ -531,7 +531,7 @@ static int container_mode(int argc, char **argv, FILE *json_out) {
         int _fd = open(path, O_RDONLY);
         if (_fd >= 0) {
             long long _cap = 0;
-            if (ioctl(_fd, 0x80081272ULL, &_cap) == 0 && _cap > 0) {
+            if (ioctl(_fd, BLKGETSIZE64, &_cap) == 0 && _cap > 0) {
                 if (offset < 0 || (long long)CBM_CONTAINER_SIZE > _cap - offset) {
                     fprintf(stderr, "Error: offset %lld + %d exceeds device capacity %lld\n",
                             offset, CBM_CONTAINER_SIZE, _cap);
@@ -996,11 +996,28 @@ static int image_last_lba(const char *path, unsigned long long *last_lba) {
     if (stat(path, &st) != 0) return -1;
     unsigned long long bytes;
     if (S_ISBLK(st.st_mode)) {
-        int fd = open(path, O_RDONLY);
-        if (fd < 0) return -1;
-        int ok = (ioctl(fd, BLKGETSIZE64, &bytes) == 0 && bytes > 0);
-        close(fd);
-        if (!ok) return -1;
+        /* Prefer sysfs (readable without root) for capacity. */
+        char syspath[256];
+        const char *base = strrchr(path, '/');
+        base = base ? base + 1 : path;
+        snprintf(syspath, sizeof(syspath), "/sys/block/%s/size", base);
+        FILE *sf = fopen(syspath, "r");
+        unsigned long long sectors = 0;
+        int sys_ok = 0;
+        if (sf) {
+            if (fscanf(sf, "%llu", &sectors) == 1 && sectors > 0) {
+                bytes = sectors * (unsigned long long)CBM_SECTOR_SIZE;
+                sys_ok = 1;
+            }
+            fclose(sf);
+        }
+        if (!sys_ok) {
+            int fd = open(path, O_RDONLY);
+            if (fd < 0) return -1;
+            int ok = (ioctl(fd, BLKGETSIZE64, &bytes) == 0 && bytes > 0);
+            close(fd);
+            if (!ok) return -1;
+        }
     } else if (S_ISREG(st.st_mode)) {
         bytes = (unsigned long long)st.st_size;
     } else {
