@@ -443,13 +443,15 @@ int cbm_doctor_cli_ex(int argc, char **argv, FILE *out, FILE *errout,
     for (int i = 2; i < argc; i++) {
         if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
             fprintf(o, "Usage: cbm-tool doctor <device|image> [--repair-mbr --yes "
-                       "--backup <file>] [--window-gib 26|27|28]\n");
+                       "--backup <file>] [--window-gib 26|27|28]\n"
+                       "Exit: 0 ok, 1 runtime error, 2 usage error.\n");
             return 0;
         }
     }
     if (!argv || argc < 3 || !argv[2] || !argv[2][0]) {
         fprintf(e, "Usage: cbm-tool doctor <device|image> [--repair-mbr --yes "
-                   "--backup <file>] [--window-gib 26|27|28]\n");
+                   "--backup <file>] [--window-gib 26|27|28]\n"
+                   "Exit: 0 ok, 1 runtime error, 2 usage error.\n");
         return 2;
     }
     const char *path = argv[2];

@@ -33,7 +33,8 @@ static void print_container_usage(FILE *out, const char *prog) {
         "  --hex-full       full hex dump (default: first 320 + last 320 bytes)\n"
         "  --min-string N   minimum printable string length (default 4)\n"
         "  --dump-plain <p> write decrypted body (85687 bytes) to file <p>\n"
-        "  --inject <p>     replace decrypted body with exact-size file <p> before re-encrypt\n",
+        "  --inject <p>     replace decrypted body with exact-size file <p> before re-encrypt\n"
+        "  Exit: 0 ok, 1 runtime error, 2 usage error.\n",
         prog);
 }
 

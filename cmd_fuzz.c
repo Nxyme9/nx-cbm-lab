@@ -13,7 +13,8 @@ static void print_fuzz_usage(FILE *out, const char *prog) {
     fprintf(out,
         "Usage: %s fuzz <container> --mutate N --rounds N --seed N [--out <dir>]\n"
         "  --out <dir>   existing directory for round-NNN.cbm and manifest.txt\n"
-        "                (required: fuzz never writes outside --out)\n",
+        "                (required: fuzz never writes outside --out)\n"
+        "  Exit: 0 ok, 1 runtime error, 2 usage error.\n",
         prog);
 }
 

@@ -509,7 +509,8 @@ static void vault_usage(FILE *err, const char *prog) {
         "  erase <file> <label>        remove a record\n"
         "Key: CBM_VAULT_KEY (exactly 16 bytes); unset uses the public TEA key.\n"
         "Device targets require --write-back (paced write + read-back verify).\n"
-        "Vault files are a DERIVED format, not vendor-compatible containers.\n",
+        "Vault files are a DERIVED format, not vendor-compatible containers.\n"
+        "Exit: 0 ok, 1 runtime error, 2 usage error.\n",
         prog ? prog : "cbm-tool");
 }
 

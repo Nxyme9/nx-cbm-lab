@@ -482,7 +482,8 @@ static void telemetry_usage(FILE *err) {
             "  cbm-tool telemetry --print [--device PATH] [--state-file PATH] [--json]\n"
             "\n"
             "ADDR is :PORT (loopback only) or a numeric HOST:PORT.\n"
-            "The device is observed read-only; counters come from a key=value file.\n");
+            "The device is observed read-only; counters come from a key=value file.\n"
+            "Exit: 0 ok, 1 runtime error, 2 usage error.\n");
 }
 
 static volatile sig_atomic_t g_telemetry_stop = 0;

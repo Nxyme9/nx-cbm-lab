@@ -552,7 +552,8 @@ static void trust_usage(FILE *err, const char *prog) {
         "Observation JSON keys: vid, pid, product, interfaces[], cdbs[],\n"
         "firmware_marker. Serials are never stored or compared.\n"
         "Findings are host-observable descriptors only; no firmware claim is\n"
-        "made unless a real dump supplied a marker.\n",
+        "made unless a real dump supplied a marker.\n"
+        "Exit: 0 ok, 1 runtime error, 2 usage error.\n",
         prog ? prog : "cbm-tool");
 }
 

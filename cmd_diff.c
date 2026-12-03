@@ -13,7 +13,8 @@
 static void print_diff_usage(FILE *out, const char *prog) {
     fprintf(out,
         "Usage: %s diff <a.plain> <b.plain> [--context N]\n"
-        "  --context N   merge spans separated by <= N bytes (default 3)\n",
+        "  --context N   merge spans separated by <= N bytes (default 3)\n"
+        "  Exit: 0 ok, 1 runtime error, 2 usage error.\n",
         prog);
 }
 
