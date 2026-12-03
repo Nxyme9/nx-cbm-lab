@@ -238,18 +238,27 @@ static void json_capture_finish(cbm_json_capture_t *c, int rc,
     (void)fclose(c->prose_sink);
 }
 
-/* Parse crypto backend flags once, before either mode branches. Recognised
- * flags are stripped from argv so container mode never treats them as unknown
- * options; the choice is stored for tea_init() via cbm_backend_set(). */
+static int g_quiet = 0;
+static int g_no_color = 0;
+
+/* Parse global flags once, before mode dispatch. Recognised flags are stripped
+ * from argv so modes never treat them as unknown options. */
 static int parse_backend_flags(int argc, char **argv) {
     int backend = CBM_BACKEND_NATIVE; /* native is the no-PE default */
     int out = 1;                      /* preserve argv[0] */
+    g_quiet = 0;
+    g_no_color = 0;
     for (int i = 1; i < argc; i++) {
         int parsed;
-        if (cbm_backend_from_arg(argv[i], &parsed) == 0)
+        if (strcmp(argv[i], "--quiet") == 0) {
+            g_quiet = 1;
+        } else if (strcmp(argv[i], "--no-color") == 0) {
+            g_no_color = 1;
+        } else if (cbm_backend_from_arg(argv[i], &parsed) == 0) {
             backend = parsed;         /* last flag wins */
-        else
+        } else {
             argv[out++] = argv[i];
+        }
     }
     argv[out] = NULL;
     cbm_backend_set(backend);
@@ -540,7 +549,7 @@ int main(int argc, char **argv) {
         if (want_json) {
             cbm_json_t j;
             cbm_json_object_begin(&j, stdout, "--help", "ok");
-            cbm_json_field_string(&j, "usage", "cbm-tool [--version|-V] [--list-modes] [--help|-h] | cbm-tool <mode> [args] [--json]");
+            cbm_json_field_string(&j, "usage", "cbm-tool [--version|-V] [--list-modes] [--help|-h] [--quiet] [--no-color] | cbm-tool <mode> [args] [--json] [--quiet] [--no-color]");
             cbm_json_array_begin(&j, "modes");
             for (size_t mi = 0; mi < CBM_MODE_COUNT; mi++) {
                 cbm_json_element_object(&j);
@@ -551,8 +560,8 @@ int main(int argc, char **argv) {
             cbm_json_array_end(&j);
             cbm_json_end(&j);
         } else {
-            printf("Usage: cbm-tool [--version|-V] [--list-modes] [--help|-h]\n");
-            printf("       cbm-tool <mode> [args] [--json]\n\n");
+            printf("Usage: cbm-tool [--version|-V] [--list-modes] [--help|-h] [--quiet] [--no-color]\n");
+            printf("       cbm-tool <mode> [args] [--json] [--quiet] [--no-color]\n\n");
             printf("Modes:\n");
             for (size_t mi = 0; mi < CBM_MODE_COUNT; mi++)
                 printf("  %-14s %s\n", CBM_MODES[mi].name, CBM_MODES[mi].desc);
@@ -569,7 +578,7 @@ int main(int argc, char **argv) {
     if (json) json_out = cap.json_buf;
     int rc = 0;
 
-    if (!json && !(command && strcmp(command, "telemetry") == 0)) {
+    if (!json && !g_quiet && !(command && strcmp(command, "telemetry") == 0)) {
         printf("CBMUsbDisk Linux-Native Tool v1.0\n");
         printf("==================================\n\n");
     }
