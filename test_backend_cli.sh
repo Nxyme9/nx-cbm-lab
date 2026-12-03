@@ -201,6 +201,38 @@ else
     FAIL_CASE 'doctor dry run on synthetic image did not exit 0'
 fi
 
+# Scan row: read-only on a synthetic image; no target write.
+TEST scan-readonly-synthetic
+scan_img="$SCRATCH/scan-readonly.img"
+dd if=/dev/zero of="$scan_img" bs=512 count=64 status=none
+before=$(sha256sum "$scan_img" | cut -d' ' -f1)
+if "$TOOL" scan "$scan_img" --chunk 1 >"$SCRATCH/scan-readonly.out" 2>&1; then
+    after=$(sha256sum "$scan_img" | cut -d' ' -f1)
+    if [ "$before" = "$after" ]; then
+        PASS
+    else
+        FAIL_CASE 'synthetic image hash changed after read-only scan'
+    fi
+else
+    FAIL_CASE 'scan on synthetic image did not exit 0'
+fi
+
+# Heatmap row: read-only on a synthetic image when no --out/--json is given.
+TEST heatmap-readonly-synthetic
+hm_img="$SCRATCH/heatmap-readonly.img"
+dd if=/dev/zero of="$hm_img" bs=512 count=64 status=none
+before=$(sha256sum "$hm_img" | cut -d' ' -f1)
+if "$TOOL" heatmap "$hm_img" --block 1 >"$SCRATCH/heatmap-readonly.out" 2>&1; then
+    after=$(sha256sum "$hm_img" | cut -d' ' -f1)
+    if [ "$before" = "$after" ]; then
+        PASS
+    else
+        FAIL_CASE 'synthetic image hash changed after read-only heatmap'
+    fi
+else
+    FAIL_CASE 'heatmap on synthetic image did not exit 0'
+fi
+
 printf '\nScratch fixtures: %s\n' "$SCRATCH"
 printf 'Results: %d passed, %d failed, %d skipped\n' "$passed" "$failed" "$skipped"
 [ "$failed" -eq 0 ]
