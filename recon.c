@@ -5,7 +5,7 @@
  * starts, and scores raw opcode/constant patterns. It does not decode x86
  * instructions or execute anything from the PE. See docs/universal-re.md.
  *
- * The CLI wrapper (recon_cli_ex) lives in main.c so the JSON document is
+ * The CLI wrapper (recon_cli_ex) lives in cmd_recon.c so the JSON document is
  * emitted through cli_json.h without forcing the unit test to link it.
  */
 #include "recon.h"
