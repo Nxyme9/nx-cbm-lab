@@ -1,0 +1,83 @@
+.TH CBM-TOOL 1 "2026-12-03" "cbm-aptool-linux" "User Commands"
+.SH NAME
+cbm-tool \- inspect, scan, and manipulate CBM container images (research tool)
+.SH SYNOPSIS
+.B cbm-tool
+.RI [ --version | -V ] " " [ --list-modes ] " " [ --help | -h ]
+.br
+.B cbm-tool
+.I mode
+.RI [ args ] " " [ --json ]
+.SH DESCRIPTION
+.B cbm-tool
+is a Linux-native research/forensics tool for CBMUsbDisk container formats.
+It operates on files/images by default; device-write paths are opt-in and gated
+by explicit flags.
+.SH MODES
+.TP
+.B vault
+Encrypted secret store on a container.
+.TP
+.B trust
+BadUSB descriptor trust scanner.
+.TP
+.B container
+Container inspect/dump/inject.
+.TP
+.B diff
+Classification-aware body diff.
+.TP
+.B fuzz
+Deterministic mutation lab.
+.TP
+.B scan
+Read-only structural container scan.
+.TP
+.B heatmap
+Entropy visualisation.
+.TP
+.B doctor
+Health checks and repair.
+.TP
+.B tui
+Interactive terminal UI.
+.TP
+.B cdb-capture
+Vendor CDB control-code capture.
+.TP
+.B recon
+Universal RE framework.
+.TP
+.B telemetry
+Prometheus exporter.
+.SH OPTIONS
+.TP
+.BR --help ", " -h
+Show global or per-mode help.
+.TP
+.BR --version ", " -V
+Show version.
+.TP
+.B --list-modes
+List available modes.
+.TP
+.B --json
+Emit a \fBcbm/1\fR JSON document on stdout (mode support varies; unsupported
+paths return a JSON error envelope).
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 1
+Runtime/operational error.
+.TP
+.B 2
+Usage/argument error.
+.SH SECURITY
+Do not treat green tests as gap closure. Vendor artifacts, hardware probes, and
+device writes require explicit operator intent and evidence. See
+.I SECURITY.md
+and
+.I docs/gap-closure.md
+in the source repository.
