@@ -201,7 +201,7 @@ int scan_mode(int argc, char **argv, FILE *json_out) {
         goto out;
     }
     printf("Candidates: %zu\n", n);
-    puts("offset header entropy sha256 token_count [offset:token]...");
+    puts("offset_bytes header_hex entropy_bits_per_byte sha256_hex token_count [offset:token]...");
     cbm_scan_print(stdout, hits, n);
     if (json_report) {
         if (cbm_scan_write_json(json_report, hits, n, err, sizeof(err)) != 0) {

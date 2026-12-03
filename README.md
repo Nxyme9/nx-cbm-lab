@@ -286,7 +286,7 @@ explicit **inferred** markers — the field map is deliberately incomplete.
 `scan` sweeps an inclusive LBA range (512 bytes/LBA; `--start` defaults to 0,
 `--end` to the last LBA, `--chunk` to 8 MiB with a 1 MiB minimum) in chunks
 that overlap by 171888 bytes, and prints one deterministic row per **candidate**
-(`offset header entropy sha256 token_count [offset:token]`). It is **read-only
+(`offset_bytes header_hex entropy_bits_per_byte sha256_hex token_count [offset:token]`). It is **read-only
 by default**: no writes of any kind unless `--carve <dir>` or
 `--json <report>` is given, and those write only to the explicit local paths.
 `--carve` creates `<dir>` (mode 0755) and writes one exact 85688-byte
