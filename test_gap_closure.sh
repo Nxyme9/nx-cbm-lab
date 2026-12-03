@@ -11,10 +11,16 @@ KIT=${CBM_KIT:-./scripts/close-gaps.sh}
 TOOL=${CBM_TOOL:-./cbm-tool}
 MKPE=${CBM_MKPE:-./mk_synthetic_pe}
 
+if ! mkdir -p /tmp/opencode; then
+    printf 'FAIL: cannot create /tmp/opencode scratch root\n' >&2
+    exit 1
+fi
 SCRATCH=$(mktemp -d /tmp/opencode/cbm-gap-closure-test.XXXXXX) || {
-    printf 'FAIL: cannot create scratch directory\n'
+    printf 'FAIL: cannot create scratch directory\n' >&2
     exit 1
 }
+trap 'rm -rf "$SCRATCH"' EXIT
+trap 'rm -rf "$SCRATCH"; exit 1' INT TERM
 PE_DIR=$SCRATCH/pe
 OUT_DIR=$SCRATCH/out
 PE=$PE_DIR/synthetic.pe

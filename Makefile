@@ -214,11 +214,13 @@ ci:
 	$(MAKE) test > /tmp/opencode/ci-test.log 2>&1; \
 	awk '/^Results:/ {p+=$$2; f+=$$4; s+=$$6; n++} END {printf "ci suite: %d Results lines, %d passed, %d failed, %d skipped\n", n, p, f, s}' /tmp/opencode/ci-test.log; \
 	echo 'ci: suite OK'; \
+	$(MAKE) gap-closure-test > /tmp/opencode/ci-gap-closure.log 2>&1; \
+	echo 'ci: gap-closure kit OK'; \
 	$(MAKE) asan > /tmp/opencode/ci-asan.log 2>&1; \
 	echo 'ci: asan OK'; \
 	$(MAKE) fuzz FUZZ_SECONDS=$(CI_FUZZ_SECONDS) > /tmp/opencode/ci-fuzz.log 2>&1; \
 	echo 'ci: fuzz smoke OK'; \
-	shellcheck test_backend_cli.sh scripts/check-counts.sh; \
+	shellcheck test_backend_cli.sh scripts/check-counts.sh test_gap_closure.sh scripts/close-gaps.sh; \
 	echo 'ci: shellcheck OK'; \
 	gitleaks detect --source . --no-git --redact > /tmp/opencode/ci-gitleaks.log 2>&1; \
 	echo 'ci: gitleaks OK'; \

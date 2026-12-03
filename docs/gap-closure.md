@@ -105,6 +105,10 @@ the honest empty-result path. Capture with events is covered separately by
 `test_cdb_shim`, which loads the same fixture in-process and calls its IAT
 slot. Both suites pass with no vendor binary present.
 
+CI runs the kit suite as its own step in the gcc job (`make gap-closure-test`),
+and `make ci` runs it locally too, so a regression fails the pipeline instead
+of sitting unnoticed.
+
 ## What would close each gap
 
 - **Gap 1:** run the kit on the vendor PE and read `cdb-capture.txt`. Every
