@@ -14,6 +14,7 @@
  * state 0x531328. PE functions use __stdcall (callee cleans stack).
  */
 #define _GNU_SOURCE
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <stdint.h>
@@ -93,7 +94,11 @@ int tea_init(const char *pe_path) {
      * no silent fallback to a default image when the caller asked for PE. */
     if (!pe_path || !pe_path[0]) {
         pe_path = getenv("CBM_PE_PATH");
-        if (!pe_path || !pe_path[0]) return -1;
+        if (!pe_path || !pe_path[0]) {
+            fprintf(stderr, "Error: --pe-crypto requires CBM_PE_PATH to be set "
+                            "(no vendor binary default)\n");
+            return -1;
+        }
     }
     if (pe_load(&g_pe_img, pe_path, NULL) != 0) {
         g_pe_img = NULL;

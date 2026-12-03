@@ -80,19 +80,16 @@ int scan_mode(int argc, char **argv, FILE *json_out) {
             return 0;
         }
     }
-    const char *path = (argc >= 3) ? argv[2] : NULL;
+    const char *path = NULL;
     const char *carve = NULL, *json_report = NULL;
     unsigned long long start_lba = 0ULL, end_lba = 0ULL, chunk_mib = 8ULL;
     int have_end = 0, all_hits = 0;
 
-    if (!path || !path[0] || strcmp(path, "--all-hits") == 0) {
-        fprintf(stderr, "Error: scan requires a device or image path\n");
-        print_scan_usage(stderr, argv[0]);
-        return 2;
-    }
-    for (int i = 3; i < argc; i++) {
+    for (int i = 2; i < argc; i++) {
         const char *a = argv[i];
-        if (strcmp(a, "--start") == 0 || strcmp(a, "--end") == 0) {
+        if (strcmp(a, "--all-hits") == 0) {
+            all_hits = 1;
+        } else if (strcmp(a, "--start") == 0 || strcmp(a, "--end") == 0) {
             unsigned long long *slot = (a[2] == 's') ? &start_lba : &end_lba;
             if (++i >= argc || parse_nonneg_ull(argv[i], slot) != 0) {
                 fprintf(stderr, "Error: %s needs a non-negative LBA\n", a);
@@ -107,8 +104,6 @@ int scan_mode(int argc, char **argv, FILE *json_out) {
                 print_scan_usage(stderr, argv[0]);
                 return 2;
             }
-        } else if (strcmp(a, "--all-hits") == 0) {
-            all_hits = 1;
         } else if (strcmp(a, "--carve") == 0 || strcmp(a, "--json") == 0) {
             if (++i >= argc || !argv[i][0]) {
                 fprintf(stderr, "Error: %s needs a local path\n", a);
@@ -117,11 +112,22 @@ int scan_mode(int argc, char **argv, FILE *json_out) {
             }
             if (a[2] == 'c') carve = argv[i];
             else json_report = argv[i];
-        } else {
+        } else if (a[0] == '-' && a[1] != '\0') {
             fprintf(stderr, "Error: unknown scan option '%s'\n", a);
             print_scan_usage(stderr, argv[0]);
             return 2;
+        } else if (!path) {
+            path = a;
+        } else {
+            fprintf(stderr, "Error: unexpected scan argument '%s'\n", a);
+            print_scan_usage(stderr, argv[0]);
+            return 2;
         }
+    }
+    if (!path || !path[0]) {
+        fprintf(stderr, "Error: scan requires a device or image path\n");
+        print_scan_usage(stderr, argv[0]);
+        return 2;
     }
     if (!have_end && image_last_lba(path, &end_lba) != 0) {
         fprintf(stderr, "Error: cannot determine image size for '%s'\n", path);
