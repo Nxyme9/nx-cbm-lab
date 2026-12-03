@@ -80,7 +80,9 @@
 #include "cli_json.h"
 #include "cdb_shim.h"
 #include "cmd_cdb_capture.h"
+#include "cmd_common.h"
 #include "cmd_diff.h"
+#include "cmd_fuzz.h"
 #include "recon.h"
 
 /* Published RE artifact key (see .gitleaks.toml allowlist). */
@@ -227,7 +229,7 @@ static int parse_backend_flags(int argc, char **argv) {
     return out;
 }
 
-static void print_backend(void) {
+void print_backend(void) {
     if (cbm_backend_get() == CBM_BACKEND_PE)
         printf("Crypto backend: PE harness (cross-check)\n");
     else
@@ -236,7 +238,7 @@ static void print_backend(void) {
 
 /* PE is an explicit opt-in: the only path comes from CBM_PE_PATH; there is no
  * compiled-in vendor default. Native mode never needs this value. */
-static const char *pe_path_from_env(void) {
+const char *pe_path_from_env(void) {
     const char *p = getenv("CBM_PE_PATH");
     return (p && *p) ? p : NULL;
 }
@@ -244,7 +246,7 @@ static const char *pe_path_from_env(void) {
 /* PE mode only: report whether the clean-room cipher matches the vendor
  * oracle. Runs BEFORE tea_init() because the selfcheck maps and unmaps the PE
  * at 0x400000 itself and would otherwise clobber the live backend mapping. */
-static void print_pe_selfcheck(const char *pe_path) {
+void print_pe_selfcheck(const char *pe_path) {
     if (!pe_path || cbm_backend_get() != CBM_BACKEND_PE ||
         access(pe_path, F_OK) != 0)
         return; /* a missing PE is reported by tea_init() as a hard error */
@@ -743,16 +745,8 @@ out:
 
 /* ---- deterministic offline fuzz mode ----------------------------------- */
 
-static void print_fuzz_usage(const char *prog) {
-    fprintf(stderr,
-        "Usage: %s fuzz <container> --mutate N --rounds N --seed N [--out <dir>]\n"
-        "  --out <dir>   existing directory for round-NNN.cbm and manifest.txt\n"
-        "                (required: fuzz never writes outside --out)\n",
-        prog);
-}
-
 /* Strict non-negative decimal LBA / MiB parser (64-bit, no sign, no suffix). */
-static int parse_nonneg_ull(const char *s, unsigned long long *out) {
+int parse_nonneg_ull(const char *s, unsigned long long *out) {
     if (!s || !*s || !out || s[0] == '-') return -1;
     errno = 0;
     char *end = NULL;
@@ -773,91 +767,7 @@ int parse_unsigned_arg(const char *s, unsigned long *out) {
     return 0;
 }
 
-static int fuzz_mode(int argc, char **argv, FILE *json_out) {
-    const char *path = (argc >= 3) ? argv[2] : NULL;
-    const char *out = NULL;
-    unsigned long mutate = 0, rounds = 0, seed = 0;
-    int have_mutate = 0, have_rounds = 0, have_seed = 0;
 
-    if (!path) {
-        fprintf(stderr, "Error: fuzz requires a container path\n");
-        print_fuzz_usage(argv[0]);
-        return 2;
-    }
-    for (int i = 3; i < argc; i++) {
-        const char *a = argv[i];
-        if (strcmp(a, "--mutate") == 0 || strcmp(a, "--rounds") == 0 ||
-            strcmp(a, "--seed") == 0) {
-            unsigned long *slot = (strcmp(a, "--mutate") == 0) ? &mutate
-                                : (strcmp(a, "--rounds") == 0) ? &rounds : &seed;
-            if (++i >= argc || parse_unsigned_arg(argv[i], slot) != 0) {
-                fprintf(stderr, "Error: %s needs a non-negative integer\n", a);
-                print_fuzz_usage(argv[0]);
-                return 2;
-            }
-            if (slot == &mutate) have_mutate = 1;
-            else if (slot == &rounds) have_rounds = 1;
-            else have_seed = 1;
-        } else if (strcmp(a, "--out") == 0) {
-            if (++i >= argc || !argv[i][0]) {
-                fprintf(stderr, "Error: --out needs a directory path\n");
-                print_fuzz_usage(argv[0]);
-                return 2;
-            }
-            out = argv[i];
-        } else {
-            fprintf(stderr, "Error: unknown fuzz option '%s'\n", a);
-            print_fuzz_usage(argv[0]);
-            return 2;
-        }
-    }
-    if (!have_mutate || !have_rounds || !have_seed || !out) {
-        fprintf(stderr, "Error: fuzz requires --mutate, --rounds, --seed and --out\n");
-        print_fuzz_usage(argv[0]);
-        return 2;
-    }
-
-    const char *pe_path = pe_path_from_env();
-    if (cbm_backend_get() == CBM_BACKEND_PE && !pe_path) {
-        fprintf(stderr, "Error: --pe-crypto requires CBM_PE_PATH (no vendor binary default)\n");
-        return 1;
-    }
-    printf("=== Fuzz Mode: %s ===\n", path);
-    print_backend();
-    if (cbm_backend_get() == CBM_BACKEND_PE)
-        printf("Loading TEA cores from PE: %s\n", pe_path);
-    print_pe_selfcheck(pe_path);
-    if (tea_init(pe_path) != 0) {
-        fprintf(stderr, "Error: failed to initialize crypto backend\n");
-        return 1;
-    }
-    printf("Crypto initialized\n");
-
-    char err[256];
-    err[0] = '\0';
-    if (cbm_fuzz_run(path, out, (unsigned)mutate, (unsigned)rounds,
-                     seed, err, sizeof(err)) != 0) {
-        fprintf(stderr, "Error: %s\n", err[0] ? err : "fuzz run failed");
-        tea_cleanup();
-        return 1;
-    }
-    printf("Fuzz corpus: seed %lu, %u rounds x %u mutations -> '%s'\n",
-           seed, (unsigned)rounds, (unsigned)mutate, out);
-    printf("Fuzz mode: corpus verified (decrypt -> mutate -> encrypt -> decrypt)\n");
-    if (json_out) {
-        cbm_json_t j;
-        cbm_json_object_begin(&j, json_out, "fuzz", "ok");
-        cbm_json_field_string(&j, "path", path);
-        cbm_json_field_u64(&j, "seed", (unsigned long long)seed);
-        cbm_json_field_u64(&j, "rounds", (unsigned long long)rounds);
-        cbm_json_field_u64(&j, "mutations", (unsigned long long)mutate);
-        cbm_json_field_string(&j, "out", out);
-        cbm_json_field_bool(&j, "corpus_verified", 1);
-        cbm_json_end(&j);
-    }
-    tea_cleanup();
-    return 0;
-}
 
 /* ---- read-only forensic scan mode -------------------------------------- */
 
