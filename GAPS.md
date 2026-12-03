@@ -22,37 +22,21 @@ without evidence.
 
 ## Measured counts (scope)
 
-Measured on this tree at HEAD `245119b` plus the wave 5E working-tree changes
-listed in the log, from two fresh logs under `/tmp/opencode/`:
+Measured on this tree from a fresh log under `/tmp/opencode/` (2026-12-03,
+`CBM_PE_PATH` unset, no vendor PE, no device):
 
-- `nohl-final-with-pe.log` (`CBM_PE_PATH` pointed at the user's own PE):
-  **21 `Results:` lines summing to 194 passed, 0 failed, 0 skipped**; the
-  separately formatted `test_pelib` line reads `test_pelib: 21 passed,
-  0 failed`; the separately formatted `test_fwemu: 17 passed, 0 failed` line
-  is likewise outside the sums.
-- `nohl-final-without-pe.log` (no usable PE: a bogus `CBM_PE_PATH`, the user's
-  file never moved or deleted): **21 `Results:` lines summing to 188 passed,
-  0 failed, 4 skipped**; the separately formatted `test_pelib` line reads
-  `test_pelib: 10 passed, 0 failed`.
+- No-PE run (`/tmp/opencode/cbm-test-2026-12-03.log`): **20 `Results:` lines
+  summing to 183 passed, 0 failed, 2 skipped**; the separately formatted
+  `test_pelib` line reads `test_pelib: 10 passed, 0 failed`.
 
-Both logs record `worktree: dirty` and list the exact wave 5E files: the wave
-was measured before its commit, and the committed tree is that same content.
+With-PE counts are not re-measured in this environment (no vendor PE
+available). Any with-PE claim must be backed by a fresh log produced with a
+user-supplied `CBM_PE_PATH`.
 
-Capture protocol: one shell per mode, with `export CBM_PE_PATH=...` in the same
-scope as the test commands (not merely echoed). Each log records the live value
-and whether the file exists; the no-PE SKIP reasons name the bogus path
-`/tmp/opencode/does-not-exist.exe`, which makes the evidence checkable.
-
-Scope: 194 and 188 are sums of the `Results:` lines only. The `test_pelib`
-counts come from its own summary line and are **not** part of those sums. The
-4 skipped in the no-PE `Results:` sums come entirely from the two
-`test_backend_cli.sh` `Results:` lines (2 each); the PE-only skips in
-`test_tea` and `test_tea_native` appear only as `TEST:` lines, not in those
-sums, and `test_pelib`'s skips are reflected in its separate summary line
-(11 fewer passes). Both runs end with `cli_exit=0`,
-`build_exit=0` and `make_test_exit=0`; `vendor_literal_grep_exit=1` records
-that the shipped-file grep found no vendor path literal. All fixtures are
-synthetic regular files; no real device is touched.
+Scope: the 183 passed / 0 failed / 2 skipped totals are sums of `Results:`
+lines only. The `test_pelib` count is from its own summary line and is outside
+those sums. The 2 skipped come from PE-gated cases in the no-PE run. All
+fixtures are synthetic regular files; no real device is touched.
 
 ## Gap 1 — Vendor SCSI CDB set not recovered
 

@@ -541,10 +541,9 @@ stay hardware-gated with exact gates in [docs/pico-inspector.md](docs/pico-inspe
 -D_FORTIFY_SOURCE=2` to `-m32 -O2 -g -Wall -Wextra`, and `LDFLAGS` adds
 `-Wl,-z,relro,-z,now`; the `cbm-tool` target also links `-lz`. Produces
 `cbm-tool`, the `pe-call` CLI, twenty test binaries
-and one shell CLI suite. Measured at HEAD `245119b` plus the wave 5E working
-tree: 194 passed, 0 failed, 0 skipped with PE, and 188 passed, 0 failed,
-4 skipped without a usable PE, each across 21 `Results:` lines (plus a
-separately formatted `test_pelib` line: 21 / 10 passes, plus the separately
-formatted `test_fwemu: 17 passed, 0 failed` line). Counts are from
-`/tmp/opencode/nohl-final-with-pe.log` and
-`/tmp/opencode/nohl-final-without-pe.log`; see [GAPS.md](GAPS.md).
+and one shell CLI suite. Measured on 2026-12-03 from `/tmp/opencode/cbm-test-2026-12-03.log`
+(`CBM_PE_PATH` unset, no vendor PE, no device): **20 `Results:` lines summing
+to 183 passed, 0 failed, 2 skipped**. Separately formatted
+`test_pelib: 10 passed, 0 failed` (10 without PE) is outside the `Results:`
+sums. With-PE counts require a fresh log with a user-supplied `CBM_PE_PATH`.
+See [GAPS.md](GAPS.md).

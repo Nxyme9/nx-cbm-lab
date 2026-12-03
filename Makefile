@@ -225,6 +225,8 @@ ci:
 	echo 'ci: gitleaks OK'; \
 	sh scripts/check-counts.sh --self-test > /tmp/opencode/ci-counts-selftest.log 2>&1; \
 	echo 'ci: count verifier self-test OK'; \
+	sh scripts/check-counts.sh /tmp/opencode/ci-test.log . > /tmp/opencode/ci-counts.log 2>&1; \
+	echo 'ci: count verifier OK'; \
 	if grep -rnE '(open|fopen|openat)\([^;]*"/dev/' --include='*.c' --include='*.h' .; then \
 	  echo 'ci: literal device open in source'; exit 1; \
 	fi; \

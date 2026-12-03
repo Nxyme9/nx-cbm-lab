@@ -95,28 +95,22 @@ recovered tables, flag sequences and golden vectors.
 
     make clean && make && make test
 
-Full `make test` coverage needs a vendor `ap.exe`: set
-`CBM_PE_PATH=/path/to/ap.exe` (this lab keeps its copy at
-`/tmp/opencode/ap.exe`). Without a usable PE, the PE-only cases print SKIP and
-the sums drop from 194 passed to 188 passed / 4 skipped. Building and all
-normal (native-backend) modes need no PE at all.
+Full `make test` coverage needs a vendor `ap.exe` for PE-gated cases: set
+`CBM_PE_PATH=/path/to/ap.exe`. Without a usable PE, PE-only cases print SKIP
+and building/all normal (native-backend) modes still work.
 
-Requires gcc with 32-bit support (`gcc -m32`), make and zlib (`-lz`, verified
-with 32-bit zlib-ng 1.3.1). Observed on this tree (HEAD `245119b` plus the
-wave 5E working-tree changes listed in the log, 2026-11-26) with the full chain
-`make clean && make && make test && sh test_backend_cli.sh`:
-**194 passed, 0 failed, 0 skipped** with PE and **188 passed, 0 failed,
-4 skipped** with no usable PE, each across 21 `Results:` lines. The separately
-formatted `test_pelib` line reports 21 passes with PE and 10 without; those
-counts are outside the `Results:` sums. The separately formatted
-`test_fwemu: 17 passed, 0 failed` line is outside the sums too. Both runs exited 0 (`cli_exit=0`,
-`build_exit=0`, `make_test_exit=0`).
+Requires gcc with 32-bit support (`gcc -m32`), make and zlib (`-lz`).
 
-Provenance: `/tmp/opencode/nohl-final-with-pe.log` and
-`/tmp/opencode/nohl-final-without-pe.log`; both record `worktree: dirty` plus
-the exact 5E files, because the wave was measured before its commit, and the
-committed tree is that same content. No real device is touched; every fixture
-is a synthetic regular file.
+Measured on this tree (2026-12-03, `CBM_PE_PATH` unset, no vendor PE, no
+device) from a fresh log at `/tmp/opencode/cbm-test-2026-12-03.log`:
+**20 `Results:` lines summing to 183 passed, 0 failed, 2 skipped**. The
+separately formatted `test_pelib` line reads `test_pelib: 10 passed, 0 failed`
+(10 without PE); that count is outside the `Results:` sums.
+
+With-PE counts are not re-measured in this environment (no vendor PE
+available). Any with-PE claim must be backed by a fresh log produced with a
+user-supplied `CBM_PE_PATH`. No real device is touched; fixtures are synthetic
+regular files.
 
 A synthetic firmware model lives in `fwemu/` (see
 [docs/firmware-emulation.md](docs/firmware-emulation.md)). It is model-level
