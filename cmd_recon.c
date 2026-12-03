@@ -43,6 +43,12 @@ static void recon_flags(char *dst, size_t cap, const recon_candidate_t *c) {
 }
 
 int recon_cli_ex(int argc, char **argv, FILE *out, FILE *err, FILE *json) {
+    for (int i = 2; i < argc; i++) {
+        if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
+            print_recon_usage(stdout, argv[0] ? argv[0] : "cbm-tool");
+            return 0;
+        }
+    }
     const char *path = (argc >= 3) ? argv[2] : NULL;
     unsigned long top = 20u;
     int all = 0;

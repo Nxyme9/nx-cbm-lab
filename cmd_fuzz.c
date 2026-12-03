@@ -9,8 +9,8 @@
 #include <stdio.h>
 #include <string.h>
 
-static void print_fuzz_usage(const char *prog) {
-    fprintf(stderr,
+static void print_fuzz_usage(FILE *out, const char *prog) {
+    fprintf(out,
         "Usage: %s fuzz <container> --mutate N --rounds N --seed N [--out <dir>]\n"
         "  --out <dir>   existing directory for round-NNN.cbm and manifest.txt\n"
         "                (required: fuzz never writes outside --out)\n",
@@ -18,6 +18,12 @@ static void print_fuzz_usage(const char *prog) {
 }
 
 int fuzz_mode(int argc, char **argv, FILE *json_out) {
+    for (int i = 2; i < argc; i++) {
+        if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
+            print_fuzz_usage(stdout, argv[0] ? argv[0] : "cbm-tool");
+            return 0;
+        }
+    }
     const char *path = (argc >= 3) ? argv[2] : NULL;
     const char *out = NULL;
     unsigned long mutate = 0, rounds = 0, seed = 0;
@@ -25,7 +31,7 @@ int fuzz_mode(int argc, char **argv, FILE *json_out) {
 
     if (!path) {
         fprintf(stderr, "Error: fuzz requires a container path\n");
-        print_fuzz_usage(argv[0]);
+        print_fuzz_usage(stderr, argv[0]);
         return 2;
     }
     for (int i = 3; i < argc; i++) {
@@ -36,7 +42,7 @@ int fuzz_mode(int argc, char **argv, FILE *json_out) {
                                 : (strcmp(a, "--rounds") == 0) ? &rounds : &seed;
             if (++i >= argc || parse_unsigned_arg(argv[i], slot) != 0) {
                 fprintf(stderr, "Error: %s needs a non-negative integer\n", a);
-                print_fuzz_usage(argv[0]);
+                print_fuzz_usage(stderr, argv[0]);
                 return 2;
             }
             if (slot == &mutate) have_mutate = 1;
@@ -45,19 +51,19 @@ int fuzz_mode(int argc, char **argv, FILE *json_out) {
         } else if (strcmp(a, "--out") == 0) {
             if (++i >= argc || !argv[i][0]) {
                 fprintf(stderr, "Error: --out needs a directory path\n");
-                print_fuzz_usage(argv[0]);
+                print_fuzz_usage(stderr, argv[0]);
                 return 2;
             }
             out = argv[i];
         } else {
             fprintf(stderr, "Error: unknown fuzz option '%s'\n", a);
-            print_fuzz_usage(argv[0]);
+            print_fuzz_usage(stderr, argv[0]);
             return 2;
         }
     }
     if (!have_mutate || !have_rounds || !have_seed || !out) {
         fprintf(stderr, "Error: fuzz requires --mutate, --rounds, --seed and --out\n");
-        print_fuzz_usage(argv[0]);
+        print_fuzz_usage(stderr, argv[0]);
         return 2;
     }
 

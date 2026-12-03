@@ -13,8 +13,8 @@
 /* parse_unsigned_arg is defined in main.c; forward-declare to avoid duplication. */
 int parse_unsigned_arg(const char *s, unsigned long *out);
 
-static void print_cdb_capture_usage(const char *prog) {
-    fprintf(stderr,
+static void print_cdb_capture_usage(FILE *out, const char *prog) {
+    fprintf(out,
         "Usage: %s cdb-capture <pe-path> --out <capture-file> [--export <name>]\n"
         "                        [--arg0 N] [--arg1 N] [--arg2 N]\n"
         "  --out <file>    required capture file; devices/directories are refused\n"
@@ -24,6 +24,12 @@ static void print_cdb_capture_usage(const char *prog) {
 }
 
 int cdb_capture_mode(int argc, char **argv, FILE *json_out) {
+    for (int i = 2; i < argc; i++) {
+        if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
+            print_cdb_capture_usage(stdout, argv[0] ? argv[0] : "cbm-tool");
+            return 0;
+        }
+    }
     const char *path = (argc >= 3) ? argv[2] : NULL;
     const char *out = NULL;
     const char *export_name = NULL;
@@ -35,20 +41,24 @@ int cdb_capture_mode(int argc, char **argv, FILE *json_out) {
 
     if (!path || !*path || path[0] == '-') {
         fprintf(stderr, "Error: cdb-capture requires <pe-path>\n");
-        print_cdb_capture_usage(argv[0]);
+        print_cdb_capture_usage(stderr, argv[0]);
         return 2;
     }
     if (access(path, F_OK) != 0) {
         fprintf(stderr, "Error: cdb-capture <pe-path> cannot access '%s'\n", path);
-        print_cdb_capture_usage(argv[0]);
+        print_cdb_capture_usage(stderr, argv[0]);
         return 2;
     }
     for (int i = 3; i < argc; i++) {
         const char *a = argv[i];
+        if (strcmp(a, "--help") == 0 || strcmp(a, "-h") == 0) {
+            print_cdb_capture_usage(stdout, argv[0]);
+            return 0;
+        }
         if (strcmp(a, "--out") == 0 || strcmp(a, "--export") == 0) {
             if (++i >= argc || !argv[i][0]) {
                 fprintf(stderr, "Error: %s needs a non-empty path\n", a);
-                print_cdb_capture_usage(argv[0]);
+                print_cdb_capture_usage(stderr, argv[0]);
                 return 2;
             }
             if (strcmp(a, "--out") == 0) out = argv[i];
@@ -59,19 +69,19 @@ int cdb_capture_mode(int argc, char **argv, FILE *json_out) {
             int idx = (a[6] == '0') ? 0 : (a[6] == '1') ? 1 : 2;
             if (++i >= argc || parse_unsigned_arg(argv[i], &slot) != 0) {
                 fprintf(stderr, "Error: %s needs a non-negative integer\n", a);
-                print_cdb_capture_usage(argv[0]);
+                print_cdb_capture_usage(stderr, argv[0]);
                 return 2;
             }
             args[idx] = (uint32_t)slot;
         } else {
             fprintf(stderr, "Error: unknown cdb-capture option '%s'\n", a);
-            print_cdb_capture_usage(argv[0]);
+            print_cdb_capture_usage(stderr, argv[0]);
             return 2;
         }
     }
     if (!out || (export_name && !*export_name)) {
         fprintf(stderr, "Error: cdb-capture requires --out <capture-file>\n");
-        print_cdb_capture_usage(argv[0]);
+        print_cdb_capture_usage(stderr, argv[0]);
         return 2;
     }
     if (cdb_capture_open(out) != 0) return 1;

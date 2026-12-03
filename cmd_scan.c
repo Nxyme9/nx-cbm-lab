@@ -21,8 +21,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 
-static void print_scan_usage(const char *prog) {
-    fprintf(stderr,
+static void print_scan_usage(FILE *out, const char *prog) {
+    fprintf(out,
         "Usage: %s scan <device|image> [--start LBA] [--end LBA] [--chunk MiB]\n"
         "                            [--carve <dir>] [--json <report>] [--all-hits]\n"
         "  --start LBA   first INCLUSIVE 512-byte LBA (default 0)\n"
@@ -74,6 +74,12 @@ int image_last_lba(const char *path, unsigned long long *last_lba) {
 }
 
 int scan_mode(int argc, char **argv, FILE *json_out) {
+    for (int i = 2; i < argc; i++) {
+        if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
+            print_scan_usage(stdout, argv[0] ? argv[0] : "cbm-tool");
+            return 0;
+        }
+    }
     const char *path = (argc >= 3) ? argv[2] : NULL;
     const char *carve = NULL, *json_report = NULL;
     unsigned long long start_lba = 0ULL, end_lba = 0ULL, chunk_mib = 8ULL;
@@ -81,7 +87,7 @@ int scan_mode(int argc, char **argv, FILE *json_out) {
 
     if (!path || !path[0] || strcmp(path, "--all-hits") == 0) {
         fprintf(stderr, "Error: scan requires a device or image path\n");
-        print_scan_usage(argv[0]);
+        print_scan_usage(stderr, argv[0]);
         return 2;
     }
     for (int i = 3; i < argc; i++) {
@@ -90,7 +96,7 @@ int scan_mode(int argc, char **argv, FILE *json_out) {
             unsigned long long *slot = (a[2] == 's') ? &start_lba : &end_lba;
             if (++i >= argc || parse_nonneg_ull(argv[i], slot) != 0) {
                 fprintf(stderr, "Error: %s needs a non-negative LBA\n", a);
-                print_scan_usage(argv[0]);
+                print_scan_usage(stderr, argv[0]);
                 return 2;
             }
             if (slot == &end_lba) have_end = 1;
@@ -98,7 +104,7 @@ int scan_mode(int argc, char **argv, FILE *json_out) {
             if (++i >= argc || parse_nonneg_ull(argv[i], &chunk_mib) != 0 ||
                 chunk_mib < 1ULL) {
                 fprintf(stderr, "Error: --chunk needs a positive integer (MiB)\n");
-                print_scan_usage(argv[0]);
+                print_scan_usage(stderr, argv[0]);
                 return 2;
             }
         } else if (strcmp(a, "--all-hits") == 0) {
@@ -106,14 +112,14 @@ int scan_mode(int argc, char **argv, FILE *json_out) {
         } else if (strcmp(a, "--carve") == 0 || strcmp(a, "--json") == 0) {
             if (++i >= argc || !argv[i][0]) {
                 fprintf(stderr, "Error: %s needs a local path\n", a);
-                print_scan_usage(argv[0]);
+                print_scan_usage(stderr, argv[0]);
                 return 2;
             }
             if (a[2] == 'c') carve = argv[i];
             else json_report = argv[i];
         } else {
             fprintf(stderr, "Error: unknown scan option '%s'\n", a);
-            print_scan_usage(argv[0]);
+            print_scan_usage(stderr, argv[0]);
             return 2;
         }
     }
@@ -123,7 +129,7 @@ int scan_mode(int argc, char **argv, FILE *json_out) {
     }
     if (start_lba > end_lba) {
         fprintf(stderr, "Error: --start LBA is after --end LBA\n");
-        print_scan_usage(argv[0]);
+        print_scan_usage(stderr, argv[0]);
         return 2;
     }
     const unsigned long long max_lba =

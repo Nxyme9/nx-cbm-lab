@@ -15,8 +15,8 @@
 #include <unistd.h>
 
 /* ---- strictly read-only ANSI live TUI ---------------------------------- */
-static void print_tui_usage(const char *prog) {
-    fprintf(stderr,
+static void print_tui_usage(FILE *out, const char *prog) {
+    fprintf(out,
             "Usage: %s tui <device|image>\n"
             "  read-only ANSI live view; q/ESC quits. No target writes.\n"
             "  Exit: 0 ok, 1 runtime error, 2 usage error.\n",
@@ -27,15 +27,21 @@ static void print_tui_usage(const char *prog) {
  * (read-only). This function never calls usb_mass_open or any write path, so
  * even a device target is opened for reads only. */
 int tui_mode(int argc, char **argv) {
+    for (int i = 2; i < argc; i++) {
+        if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
+            print_tui_usage(stdout, argv[0] ? argv[0] : "cbm-tool");
+            return 0;
+        }
+    }
     const char *path = (argc >= 3) ? argv[2] : NULL;
     if (!path || !path[0]) {
         fprintf(stderr, "Error: tui requires a device or image path\n");
-        print_tui_usage(argv[0]);
+        print_tui_usage(stderr, argv[0]);
         return 2;
     }
     for (int i = 3; i < argc; i++) {
         fprintf(stderr, "Error: unknown tui option '%s'\n", argv[i]);
-        print_tui_usage(argv[0]);
+        print_tui_usage(stderr, argv[0]);
         return 2;
     }
 

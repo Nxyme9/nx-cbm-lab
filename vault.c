@@ -531,6 +531,12 @@ int vault_cli_ex(int argc, char **argv, FILE *out, FILE *err, FILE *json) {
     char msg[192];
     int npos = 0, write_back = 0, rc, want;
 
+    for (int i = 2; i < argc; i++) {
+        if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
+            vault_usage(out ? out : stdout, argc > 0 ? argv[0] : NULL);
+            return 0;
+        }
+    }
     if (argc < 3) {
         vault_usage(err, argc > 0 ? argv[0] : NULL);
         return 2;

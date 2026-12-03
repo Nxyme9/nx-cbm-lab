@@ -23,8 +23,8 @@
 
 static const char CBM_TEA_KEY[] = "1a2b3c4d5e6fTENG";
 
-static void print_container_usage(const char *prog) {
-    fprintf(stderr,
+static void print_container_usage(FILE *out, const char *prog) {
+    fprintf(out,
         "Usage: %s container <path> [options]\n"
         "Options:\n"
         "  --offset N       byte offset on block device (default 0)\n"
@@ -40,6 +40,12 @@ static void print_container_usage(const char *prog) {
 /* File-level container mode: decrypt, inspect, re-encrypt, verify. Writes
  * nothing unless --write-back or --output is given (safe default). */
 int container_mode(int argc, char **argv, FILE *json_out) {
+    for (int i = 2; i < argc; i++) {
+        if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
+            print_container_usage(stdout, argv[0] ? argv[0] : "cbm-tool");
+            return 0;
+        }
+    }
     const char *path = (argc >= 3) ? argv[2] : NULL;
     const char *output = NULL;
     const char *dump_plain = NULL;
@@ -50,7 +56,7 @@ int container_mode(int argc, char **argv, FILE *json_out) {
 
     if (!path) {
         fprintf(stderr, "Error: container mode requires <path>\n");
-        print_container_usage(argv[0]);
+        print_container_usage(stderr, argv[0]);
         return 1;
     }
 
@@ -59,20 +65,20 @@ int container_mode(int argc, char **argv, FILE *json_out) {
         if (strcmp(a, "--offset") == 0) {
             if (++i >= argc || parse_nonneg_ll(argv[i], &offset) != 0) {
                 fprintf(stderr, "Error: --offset needs a non-negative byte count\n");
-                print_container_usage(argv[0]);
+                print_container_usage(stderr, argv[0]);
                 return 1;
             }
         } else if (strcmp(a, "--output") == 0) {
             if (++i >= argc || !argv[i][0]) {
                 fprintf(stderr, "Error: --output needs a file path\n");
-                print_container_usage(argv[0]);
+                print_container_usage(stderr, argv[0]);
                 return 1;
             }
             output = argv[i];
         } else if (strcmp(a, "--min-string") == 0) {
             if (++i >= argc || parse_nonneg_ll(argv[i], &min_string) != 0) {
                 fprintf(stderr, "Error: --min-string needs a non-negative length\n");
-                print_container_usage(argv[0]);
+                print_container_usage(stderr, argv[0]);
                 return 1;
             }
         } else if (strcmp(a, "--write-back") == 0) {
@@ -82,14 +88,14 @@ int container_mode(int argc, char **argv, FILE *json_out) {
         } else if (strcmp(a, "--dump-plain") == 0) {
             if (++i >= argc || !argv[i][0]) {
                 fprintf(stderr, "Error: --dump-plain needs a file path\n");
-                print_container_usage(argv[0]);
+                print_container_usage(stderr, argv[0]);
                 return 1;
             }
             dump_plain = argv[i];
         } else if (strcmp(a, "--inject") == 0) {
             if (++i >= argc || !argv[i][0]) {
                 fprintf(stderr, "Error: --inject needs a file path\n");
-                print_container_usage(argv[0]);
+                print_container_usage(stderr, argv[0]);
                 return 1;
             }
             inject = argv[i];
@@ -97,7 +103,7 @@ int container_mode(int argc, char **argv, FILE *json_out) {
             /* no-op: accepted for device-mode invocation (cbm-tool <dev> --container) */
         } else {
             fprintf(stderr, "Error: unknown container option '%s'\n", a);
-            print_container_usage(argv[0]);
+            print_container_usage(stderr, argv[0]);
             return 1;
         }
     }

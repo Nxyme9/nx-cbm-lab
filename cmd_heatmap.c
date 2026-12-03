@@ -19,8 +19,8 @@
 
 /* ---- read-only whole-image entropy heatmap ------------------------------ */
 
-static void print_heatmap_usage(const char *prog) {
-    fprintf(stderr,
+static void print_heatmap_usage(FILE *out, const char *prog) {
+    fprintf(out,
         "Usage: %s heatmap <device|image> [--block MiB] [--width N]\n"
         "                              [--out <png>] [--json <path>]\n"
         "  --block MiB   block size in MiB (default 1, minimum 1)\n"
@@ -49,6 +49,12 @@ static void heatmap_fixed(char *dst, size_t dstlen, double v) {
  * --json are the only write targets, pre-flighted against the source inode
  * with the shared scan-report guard before either file is opened. */
 int heatmap_mode(int argc, char **argv, FILE *json_out) {
+    for (int i = 2; i < argc; i++) {
+        if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
+            print_heatmap_usage(stdout, argv[0] ? argv[0] : "cbm-tool");
+            return 0;
+        }
+    }
     const char *path = (argc >= 3) ? argv[2] : NULL;
     const char *png_path = NULL, *json_path = NULL;
     unsigned long long block_mib = 1ULL;
@@ -57,7 +63,7 @@ int heatmap_mode(int argc, char **argv, FILE *json_out) {
 
     if (!path || !path[0]) {
         fprintf(stderr, "Error: heatmap requires a device or image path\n");
-        print_heatmap_usage(argv[0]);
+        print_heatmap_usage(stderr, argv[0]);
         return 2;
     }
     for (int i = 3; i < argc; i++) {
@@ -66,7 +72,7 @@ int heatmap_mode(int argc, char **argv, FILE *json_out) {
             if (++i >= argc || parse_nonneg_ull(argv[i], &block_mib) != 0 ||
                 block_mib < 1ULL) {
                 fprintf(stderr, "Error: --block needs a positive integer (MiB)\n");
-                print_heatmap_usage(argv[0]);
+                print_heatmap_usage(stderr, argv[0]);
                 return 2;
             }
         } else if (strcmp(a, "--width") == 0) {
@@ -74,27 +80,27 @@ int heatmap_mode(int argc, char **argv, FILE *json_out) {
             if (++i >= argc || parse_unsigned_arg(argv[i], &w) != 0 ||
                 w < 16UL || w > 8192UL) {
                 fprintf(stderr, "Error: --width needs an integer in 16..8192\n");
-                print_heatmap_usage(argv[0]);
+                print_heatmap_usage(stderr, argv[0]);
                 return 2;
             }
             width_arg = w;
         } else if (strcmp(a, "--out") == 0 || strcmp(a, "--json") == 0) {
             if (++i >= argc || !argv[i][0]) {
                 fprintf(stderr, "Error: %s needs a local path\n", a);
-                print_heatmap_usage(argv[0]);
+                print_heatmap_usage(stderr, argv[0]);
                 return 2;
             }
             if (a[2] == 'o') png_path = argv[i];
             else json_path = argv[i];
         } else {
             fprintf(stderr, "Error: unknown heatmap option '%s'\n", a);
-            print_heatmap_usage(argv[0]);
+            print_heatmap_usage(stderr, argv[0]);
             return 2;
         }
     }
     if (block_mib > (unsigned long long)(SIZE_MAX / 1048576ULL)) {
         fprintf(stderr, "Error: --block too large for this build\n");
-        print_heatmap_usage(argv[0]);
+        print_heatmap_usage(stderr, argv[0]);
         return 2;
     }
     const size_t block_bytes = (size_t)(block_mib * 1048576ULL);

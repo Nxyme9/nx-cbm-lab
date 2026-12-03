@@ -10,8 +10,8 @@
 #include <string.h>
 #include <sys/types.h>
 
-static void print_diff_usage(const char *prog) {
-    fprintf(stderr,
+static void print_diff_usage(FILE *out, const char *prog) {
+    fprintf(out,
         "Usage: %s diff <a.plain> <b.plain> [--context N]\n"
         "  --context N   merge spans separated by <= N bytes (default 3)\n",
         prog);
@@ -41,13 +41,19 @@ static void print_body_entropy(const char *label, double value) {
 }
 
 int diff_mode(int argc, char **argv, FILE *json_out) {
+    for (int i = 2; i < argc; i++) {
+        if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
+            print_diff_usage(stdout, argv[0] ? argv[0] : "cbm-tool");
+            return 0;
+        }
+    }
     const char *a_path = (argc >= 3) ? argv[2] : NULL;
     const char *b_path = (argc >= 4) ? argv[3] : NULL;
     long long ctx = 3;
 
     if (!a_path || !b_path) {
         fprintf(stderr, "Error: diff requires two plain body files\n");
-        print_diff_usage(argv[0]);
+        print_diff_usage(stderr, argv[0]);
         return 2;
     }
     for (int i = 4; i < argc; i++) {
@@ -55,12 +61,12 @@ int diff_mode(int argc, char **argv, FILE *json_out) {
             if (++i >= argc || parse_nonneg_ll(argv[i], &ctx) != 0 ||
                 (unsigned long long)ctx > (unsigned long long)SIZE_MAX) {
                 fprintf(stderr, "Error: --context needs a non-negative integer\n");
-                print_diff_usage(argv[0]);
+                print_diff_usage(stderr, argv[0]);
                 return 2;
             }
         } else {
             fprintf(stderr, "Error: unknown diff option '%s'\n", argv[i]);
-            print_diff_usage(argv[0]);
+            print_diff_usage(stderr, argv[0]);
             return 2;
         }
     }

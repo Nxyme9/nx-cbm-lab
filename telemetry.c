@@ -494,6 +494,12 @@ static void telemetry_signal(int sig) {
 int telemetry_cli_ex(int argc, char **argv, FILE *out, FILE *err, FILE *json) {
     if (!out) out = stdout;
     if (!err) err = stderr;
+    for (int i = 2; i < argc; i++) {
+        if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
+            telemetry_usage(out);
+            return 0;
+        }
+    }
     if (argc < 2) {
         telemetry_usage(err);
         return 2;

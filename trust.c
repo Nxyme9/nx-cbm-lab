@@ -597,6 +597,12 @@ int trust_cli_ex(int argc, char **argv, FILE *out, FILE *err, FILE *json) {
     char msg[192];
     int rc, trusted;
 
+    for (int i = 2; i < argc; i++) {
+        if (strcmp(argv[i], "--help") == 0 || strcmp(argv[i], "-h") == 0) {
+            trust_usage(out ? out : stdout, argc > 0 ? argv[0] : NULL);
+            return 0;
+        }
+    }
     if (argc < 3) {
         trust_usage(err, argc > 0 ? argv[0] : NULL);
         return 2;
