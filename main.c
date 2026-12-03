@@ -1853,6 +1853,36 @@ int recon_cli_ex(int argc, char **argv, FILE *out, FILE *err, FILE *json) {
     return 0;
 }
 
+/* D1: uniform dispatch table.  Every CLI mode exposes the same signature so
+ * main() can resolve a command name to its handler without a long if/else
+ * chain.  Thin wrappers adapt the modes whose helpers take (stdout, stderr). */
+typedef int (*cbm_mode_fn)(int argc, char **argv, FILE *json_out);
+
+static int w_vault(int a, char **v, FILE *j)   { return vault_cli_ex(a, v, stdout, stderr, j); }
+static int w_trust(int a, char **v, FILE *j)   { return trust_cli_ex(a, v, stdout, stderr, j); }
+static int w_doctor(int a, char **v, FILE *j) { return cbm_doctor_cli_ex(a, v, stdout, stderr, j); }
+static int w_recon(int a, char **v, FILE *j)    { return recon_cli_ex(a, v, stdout, stderr, j); }
+static int w_telemetry(int a, char **v, FILE *j){ return telemetry_cli_ex(a, v, stdout, stderr, j); }
+static int w_tui(int a, char **v, FILE *j)     { (void)j; return tui_mode(a, v); }
+
+typedef struct { const char *name; cbm_mode_fn fn; } cbm_mode_entry_t;
+
+static const cbm_mode_entry_t CBM_MODES[] = {
+    { "vault",       w_vault },
+    { "trust",       w_trust },
+    { "container",   container_mode },
+    { "diff",        diff_mode },
+    { "fuzz",        fuzz_mode },
+    { "scan",        scan_mode },
+    { "heatmap",     heatmap_mode },
+    { "doctor",      w_doctor },
+    { "tui",         w_tui },
+    { "cdb-capture", cdb_capture_mode },
+    { "recon",       w_recon },
+    { "telemetry",   w_telemetry },
+};
+#define CBM_MODE_COUNT (sizeof(CBM_MODES) / sizeof(CBM_MODES[0]))
+
 int main(int argc, char **argv) {
     argc = parse_backend_flags(argc, argv);
     const char *command = (argc >= 2) ? argv[1] : NULL;
@@ -1889,31 +1919,19 @@ int main(int argc, char **argv) {
      * loopback by default and never opens a device for writing. All twelve
      * subcommands are dispatched before the device path so nothing can be
      * mistaken for a block-device argument. */
-    if (argc >= 2 && strcmp(argv[1], "vault") == 0)
-        rc = vault_cli_ex(argc, argv, stdout, stderr, json_out);
-    else if (argc >= 2 && strcmp(argv[1], "trust") == 0)
-        rc = trust_cli_ex(argc, argv, stdout, stderr, json_out);
-    else if (argc >= 2 && strcmp(argv[1], "container") == 0)
-        rc = container_mode(argc, argv, json_out);
-    else if (argc >= 2 && strcmp(argv[1], "diff") == 0)
-        rc = diff_mode(argc, argv, json_out);
-    else if (argc >= 2 && strcmp(argv[1], "fuzz") == 0)
-        rc = fuzz_mode(argc, argv, json_out);
-    else if (argc >= 2 && strcmp(argv[1], "scan") == 0)
-        rc = scan_mode(argc, argv, json_out);
-    else if (argc >= 2 && strcmp(argv[1], "heatmap") == 0)
-        rc = heatmap_mode(argc, argv, json_out);
-    else if (argc >= 2 && strcmp(argv[1], "doctor") == 0)
-        rc = cbm_doctor_cli_ex(argc, argv, stdout, stderr, json_out);
-    else if (argc >= 2 && strcmp(argv[1], "tui") == 0)
-        rc = tui_mode(argc, argv);
-    else if (argc >= 2 && strcmp(argv[1], "cdb-capture") == 0)
-        rc = cdb_capture_mode(argc, argv, json_out);
-    else if (argc >= 2 && strcmp(argv[1], "recon") == 0)
-        rc = recon_cli_ex(argc, argv, stdout, stderr, json_out);
-    else if (argc >= 2 && strcmp(argv[1], "telemetry") == 0)
-        rc = telemetry_cli_ex(argc, argv, stdout, stderr, json_out);
-    else if (argc > 1) {
+    /* D1: dispatch via table instead of a long if/else chain. */
+    if (argc >= 2) {
+        int dispatched = 0;
+        for (size_t mi = 0; mi < CBM_MODE_COUNT; mi++) {
+            if (strcmp(argv[1], CBM_MODES[mi].name) == 0) {
+                rc = CBM_MODES[mi].fn(argc, argv, json_out);
+                dispatched = 1;
+                break;
+            }
+        }
+        if (dispatched) goto done;
+    }
+    if (argc > 1) {
         int has_container = 0;
         for (int i = 2; i < argc; i++) {
             if (strcmp(argv[i], "--container") == 0) { has_container = 1; break; }
