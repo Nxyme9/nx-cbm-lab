@@ -6,7 +6,10 @@
 - [cli-json-contract.md](cli-json-contract.md) — `cbm/1` JSON contract.
 - [device-validation.md](device-validation.md) — device validation notes.
 - [device-trust.md](device-trust.md) — trust/fingerprint model.
+- [io-safety.md](io-safety.md) — I/O safety contract.
 - [gap-closure.md](gap-closure.md) — gap-closure kit and evidence rules.
+- [ARCHITECTURE.md](ARCHITECTURE.md) — architecture overview.
+- [cbm-tool.1](cbm-tool.1) — man page.
 
 ## Tools / modes
 
