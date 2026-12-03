@@ -223,6 +223,8 @@ Wave 5J adds a read-only FUSE3 mount that exposes the RE artifacts as virtual fi
 
 Wave 5E adds `cbm-tool cdb-capture <pe-path> --out <capture-file>`: a software-only PE import shim that writes a deterministic control-code/input-buffer/CDB capture. The exact line format, the observed-versus-not-observed table and the honest empty-result rule are in [docs/cdb-table.md](docs/cdb-table.md). No vendor PE, device or USB gadget was used; this is a separate capability and does not change the measured C pass counts above.
 
+The vendor-dependent gaps have a one-command closure kit: `CBM_PE_PATH=<your PE> sh scripts/close-gaps.sh` produces the CDB capture, the ranked recon report, a compact JSON copy and a `summary.md` with the PE hash, exit codes and the honest reading. The runbook, its safety properties and its verification against a synthetic PE are in [docs/gap-closure.md](docs/gap-closure.md). It never copies the PE, never opens a device and claims no gap closed; `sh ./test_gap_closure.sh` (11 checks) is a separate suite outside the frozen counts.
+
 ## Device validation
 
     ./cbm-tool /dev/sdX

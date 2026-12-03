@@ -18,18 +18,9 @@
 
 #include "pelib.h"
 #include "cdb_shim.h"
+#include "synthetic_pe.h"
 
-#define BASE PE_BASE
-#define FAKE_PEOFF 0x80u
-#define FAKE_OPT 224u
-#define SEC_RVA 0x1000u
-#define SEC_RAW 0x200u
-#define SEC_SIZE 0x400u
-#define IMPORT_SIZE 40u
-#define OFT_RVA 0x1040u
 #define IAT_RVA 0x1050u
-#define DLL_RVA 0x1060u
-#define HINT_RVA 0x1070u
 #define CTRL_SPT 0x0004d004u
 
 static int tests_passed = 0;
@@ -51,51 +42,6 @@ static char g_pe[] = "/tmp/opencode/cdb-shim-pe-XXXXXX";
 static void put16(unsigned char *p, size_t o, uint16_t v) {
     p[o] = (unsigned char)(v & 0xffu);
     p[o + 1] = (unsigned char)((v >> 8) & 0xffu);
-}
-
-static void put32(unsigned char *p, size_t o, uint32_t v) {
-    p[o] = (unsigned char)(v & 0xffu);
-    p[o + 1] = (unsigned char)((v >> 8) & 0xffu);
-    p[o + 2] = (unsigned char)((v >> 16) & 0xffu);
-    p[o + 3] = (unsigned char)((v >> 24) & 0xffu);
-}
-
-/* Minimal PE32 with one .idata section: one import descriptor, one OFT/IAT
- * slot, the DLL name and the IMAGE_IMPORT_BY_NAME for DeviceIoControl. */
-static void make_import_pe(unsigned char *buf, size_t len) {
-    size_t pe = FAKE_PEOFF, opt = pe + 24u, sh = opt + FAKE_OPT;
-
-    memset(buf, 0, len);
-    buf[0] = 'M';
-    buf[1] = 'Z';
-    put32(buf, 0x3c, (uint32_t)pe);
-    memcpy(buf + pe, "PE\0\0", 4);
-    put16(buf, pe + 4, 0x14c);        /* IMAGE_FILE_MACHINE_I386 */
-    put16(buf, pe + 6, 1);            /* one section */
-    put16(buf, pe + 20, (uint16_t)FAKE_OPT);
-    put16(buf, opt, 0x10b);           /* PE32 */
-    put32(buf, opt + 28, BASE);
-    put32(buf, opt + 56, PE_MAPSZ);   /* pe_call_void's state lives at 0x131328 */
-    put32(buf, opt + 92, 16u);        /* NumberOfRvaAndSizes */
-    put32(buf, opt + 104, SEC_RVA);   /* data directory[1]: import RVA */
-    put32(buf, opt + 108, IMPORT_SIZE);
-
-    memcpy(buf + sh, ".idata\0\0", 8);
-    put32(buf, sh + 8, SEC_SIZE);     /* VirtualSize */
-    put32(buf, sh + 12, SEC_RVA);     /* VirtualAddress */
-    put32(buf, sh + 16, SEC_SIZE);    /* SizeOfRawData */
-    put32(buf, sh + 20, SEC_RAW);     /* PointerToRawData */
-
-    /* Import descriptor at file 0x200 (RVA 0x1000); 0x214 is the zero
-     * terminator. RVA 0x1040 -> file 0x240, etc. */
-    put32(buf, 0x200, OFT_RVA);
-    put32(buf, 0x200 + 12, DLL_RVA);
-    put32(buf, 0x200 + 16, IAT_RVA);
-    put32(buf, 0x240, HINT_RVA);      /* OriginalFirstThunk[0] */
-    put32(buf, 0x250, HINT_RVA);      /* FirstThunk[0] - patched by pelib */
-    memcpy(buf + 0x260, "kernel32.dll", 13);
-    put16(buf, 0x270, 0);             /* IMAGE_IMPORT_BY_NAME hint */
-    memcpy(buf + 0x272, "DeviceIoControl", 16);
 }
 
 static int write_file(const char *path, const unsigned char *buf, size_t len) {
@@ -413,7 +359,7 @@ static void test_create_file_lines(void) {
 }
 
 int main(void) {
-    unsigned char buf[SEC_RAW + SEC_SIZE];
+    unsigned char buf[4096];
     int fd = mkstemp(g_pe);
 
     if (fd < 0 || mkdtemp(g_scratch) == NULL) {
@@ -422,8 +368,9 @@ int main(void) {
         return 1;
     }
     close(fd);                         /* write_file truncates and rewrites it */
-    make_import_pe(buf, sizeof buf);
-    if (write_file(g_pe, buf, sizeof buf) != 0) {
+    if (synthetic_pe_build_import(buf, sizeof buf) != 0) {
+        FAIL("cannot build synthetic PE in memory");
+    } else if (write_file(g_pe, buf, synthetic_pe_size()) != 0) {
         FAIL("cannot write synthetic PE");
     } else {
         test_iat_dispatch_and_exact_capture();

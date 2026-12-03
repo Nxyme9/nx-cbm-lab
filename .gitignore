@@ -45,6 +45,8 @@ test_cbm_doctor
 test_cbm_tui
 # Wave 5M recon candidate scanner test (built by `make test-recon`)
 test_recon
+# Gap-closure kit fixture writer (built by `make gap-closure-test`)
+mk_synthetic_pe
 pe-call
 # Wave 5J FUSE view (built by the documented command in docs/fuse-view.md)
 cbm-fuse

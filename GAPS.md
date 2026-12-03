@@ -72,6 +72,11 @@ synthetic regular files; no real device is touched.
   imports; `test_cdb_shim` proves the format against a synthetic PE. It has
   **not** been run against the vendor PE (G1-b), so no vendor CDB is claimed:
   see `docs/cdb-table.md`, whose vendor column reads `not observed`.
+- **Closure kit:** `CBM_PE_PATH=<your PE> sh scripts/close-gaps.sh` runs the
+  capture and the recon ranking in one step and writes a `summary.md` with the
+  PE hash, exit codes and the honest reading ([docs/gap-closure.md](docs/gap-closure.md)).
+  It is verified end to end against a synthetic PE; the missing input is the
+  vendor artifact itself.
 
 ## Gap 2 — CBMUsbDisk.dll decryption yielded 0/16 valid PEs
 
@@ -99,7 +104,8 @@ synthetic regular files; no real device is touched.
   (18/18) — see the `Results:`-line sums above for the suite total.
 - **What would close the DLL half:** identify the correct key derivation
   (possibly tied to controller identity / serial) or unpack the DLL by other
-  means.
+  means. The closure kit (`scripts/close-gaps.sh`) ranks candidate cipher
+  functions in one command: [docs/gap-closure.md](docs/gap-closure.md).
 - **Wave 5M (method/tooling half only):** `recon.{h,c}` plus the `recon` CLI
   rank candidate block-cipher functions in a supplied PE; the method and its
   checklist are in [docs/universal-re.md](docs/universal-re.md) and the

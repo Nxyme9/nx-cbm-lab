@@ -30,7 +30,7 @@ MCP_TESTS = test_mcp_server.py
 
 # PE path is supplied at runtime through CBM_PE_PATH; no build-time default.
 
-all: $(TARGET) $(CLI) $(TESTS) test_recon
+all: $(TARGET) $(CLI) $(TESTS) test_recon mk_synthetic_pe
 
 $(TARGET): main.c tea_crypto.c tea_native.c cbm_backend.h pelib.c pelib.h cdb_shim.c cdb_shim.h cbm_container.c cbm_file.c cbm_fuzz.c cbm_fuzz.h cbm_diff.c cbm_diff.h cbm_decode.c cbm_decode.h cbm_inspect.c paced_write.c usb_mass.c cbm_layout.c nand_info.c cbm_scan.c cbm_scan.h cbm_scan_report.c cbm_scan_report.h png_write.c png_write.h entropy_map.c entropy_map.h cbm_doctor.c cbm_doctor.h cbm_tui.c cbm_tui.h cli_json.c cli_json.h recon.c recon.h vault.c vault.h trust.c trust.h telemetry.c telemetry.h
 	$(CC) $(CFLAGS) -o $@ main.c tea_crypto.c tea_native.c pelib.c cdb_shim.c cbm_container.c cbm_file.c cbm_fuzz.c cbm_diff.c cbm_decode.c cbm_inspect.c paced_write.c usb_mass.c cbm_layout.c nand_info.c cbm_scan.c cbm_scan_report.c png_write.c entropy_map.c cbm_doctor.c cbm_tui.c cli_json.c recon.c vault.c trust.c telemetry.c $(LDFLAGS) -lz
@@ -90,8 +90,14 @@ test_recon: test_recon.c recon.c recon.h
 	$(CC) $(CFLAGS) -o $@ test_recon.c recon.c $(LDFLAGS)
 
 # Wave 5E: synthetic-PE DeviceIoControl capture (no device, no vendor PE)
-test_cdb_shim: test_cdb_shim.c cdb_shim.c cdb_shim.h pelib.c pelib.h
-	$(CC) $(CFLAGS) -o $@ test_cdb_shim.c cdb_shim.c pelib.c $(LDFLAGS)
+test_cdb_shim: test_cdb_shim.c cdb_shim.c cdb_shim.h pelib.c pelib.h synthetic_pe.c synthetic_pe.h
+	$(CC) $(CFLAGS) -o $@ test_cdb_shim.c cdb_shim.c pelib.c synthetic_pe.c $(LDFLAGS)
+
+# Gap-closure kit fixture: writes the same synthetic PE as a file, so the
+# kit's `cbm-tool cdb-capture` path can be exercised end to end without a
+# vendor binary.
+mk_synthetic_pe: mk_synthetic_pe.c synthetic_pe.c synthetic_pe.h pelib.h
+	$(CC) $(CFLAGS) -o $@ mk_synthetic_pe.c synthetic_pe.c $(LDFLAGS)
 
 test_cbm_scan: test_cbm_scan.c cbm_scan.c cbm_scan.h cbm_fuzz.c cbm_fuzz.h cbm_container.c cbm_decode.c cbm_decode.h cbm_file.c paced_write.c tea_crypto.c tea_native.c cbm_backend.h pelib.c pelib.h
 	$(CC) $(CFLAGS) -o $@ test_cbm_scan.c cbm_scan.c cbm_fuzz.c cbm_container.c cbm_decode.c cbm_file.c paced_write.c tea_crypto.c tea_native.c pelib.c $(LDFLAGS)
@@ -144,6 +150,11 @@ test-pico:
 # Wave 5M: recon suite on its own; CBM_PE_PATH is optional (PE cases skip).
 test-recon: test_recon
 	./test_recon
+
+# Gap-closure kit: exercises scripts/close-gaps.sh on the synthetic PE.
+# Separate suite: its own summary line stays outside the frozen `Results:` sums.
+gap-closure-test: $(TARGET) mk_synthetic_pe
+	sh ./test_gap_closure.sh
 
 # CLI-level backend selection: no device access; fixtures go under /tmp/opencode.
 test-cli: $(TARGET)
@@ -223,6 +234,6 @@ ci:
 	echo 'ci: PASS'
 
 clean:
-	rm -f $(TARGET) $(CLI) $(filter-out %.sh,$(TESTS)) test_recon $(FUZZ_BINS) *.o
+	rm -f $(TARGET) $(CLI) $(filter-out %.sh,$(TESTS)) test_recon mk_synthetic_pe $(FUZZ_BINS) *.o
 
-.PHONY: all test test-mcp test-fwemu test-pico test-recon test-cli asan fuzz $(FUZZ_BINS) ci clean
+.PHONY: all test test-mcp test-fwemu test-pico test-recon test-cli gap-closure-test asan fuzz $(FUZZ_BINS) ci clean
