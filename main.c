@@ -537,12 +537,27 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (argc >= 2 && (strcmp(argv[1], "--help") == 0 || strcmp(argv[1], "-h") == 0)) {
-        printf("Usage: cbm-tool [--version|-V] [--list-modes] [--help|-h]\n");
-        printf("       cbm-tool <mode> [args] [--json]\n\n");
-        printf("Modes:\n");
-        for (size_t mi = 0; mi < CBM_MODE_COUNT; mi++)
-            printf("  %-14s %s\n", CBM_MODES[mi].name, CBM_MODES[mi].desc);
-        printf("\nExit codes: 0 ok, 1 runtime error, 2 usage error.\n");
+        if (want_json) {
+            cbm_json_t j;
+            cbm_json_object_begin(&j, stdout, "--help", "ok");
+            cbm_json_field_string(&j, "usage", "cbm-tool [--version|-V] [--list-modes] [--help|-h] | cbm-tool <mode> [args] [--json]");
+            cbm_json_array_begin(&j, "modes");
+            for (size_t mi = 0; mi < CBM_MODE_COUNT; mi++) {
+                cbm_json_element_object(&j);
+                cbm_json_field_string(&j, "name", CBM_MODES[mi].name);
+                cbm_json_field_string(&j, "description", CBM_MODES[mi].desc);
+                cbm_json_object_end(&j);
+            }
+            cbm_json_array_end(&j);
+            cbm_json_end(&j);
+        } else {
+            printf("Usage: cbm-tool [--version|-V] [--list-modes] [--help|-h]\n");
+            printf("       cbm-tool <mode> [args] [--json]\n\n");
+            printf("Modes:\n");
+            for (size_t mi = 0; mi < CBM_MODE_COUNT; mi++)
+                printf("  %-14s %s\n", CBM_MODES[mi].name, CBM_MODES[mi].desc);
+            printf("\nExit codes: 0 ok, 1 runtime error, 2 usage error.\n");
+        }
         return 0;
     }
     int json = 0;
