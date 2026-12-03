@@ -1865,26 +1865,37 @@ static int w_recon(int a, char **v, FILE *j)    { return recon_cli_ex(a, v, stdo
 static int w_telemetry(int a, char **v, FILE *j){ return telemetry_cli_ex(a, v, stdout, stderr, j); }
 static int w_tui(int a, char **v, FILE *j)     { (void)j; return tui_mode(a, v); }
 
-typedef struct { const char *name; cbm_mode_fn fn; } cbm_mode_entry_t;
+typedef struct { const char *name; cbm_mode_fn fn; const char *desc; } cbm_mode_entry_t;
 
 static const cbm_mode_entry_t CBM_MODES[] = {
-    { "vault",       w_vault },
-    { "trust",       w_trust },
-    { "container",   container_mode },
-    { "diff",        diff_mode },
-    { "fuzz",        fuzz_mode },
-    { "scan",        scan_mode },
-    { "heatmap",     heatmap_mode },
-    { "doctor",      w_doctor },
-    { "tui",         w_tui },
-    { "cdb-capture", cdb_capture_mode },
-    { "recon",       w_recon },
-    { "telemetry",   w_telemetry },
+    { "vault",       w_vault,       "encrypted secret store on a container" },
+    { "trust",       w_trust,       "BadUSB descriptor trust scanner" },
+    { "container",   container_mode, "container inspect/dump/inject" },
+    { "diff",        diff_mode,     "classification-aware body diff" },
+    { "fuzz",        fuzz_mode,     "deterministic mutation lab" },
+    { "scan",        scan_mode,     "read-only structural container scan" },
+    { "heatmap",     heatmap_mode,  "entropy visualisation" },
+    { "doctor",      w_doctor,      "health checks and repair" },
+    { "tui",         w_tui,         "interactive terminal UI" },
+    { "cdb-capture", cdb_capture_mode, "vendor CDB control-code capture" },
+    { "recon",       w_recon,       "universal RE framework" },
+    { "telemetry",   w_telemetry,   "Prometheus exporter" },
 };
 #define CBM_MODE_COUNT (sizeof(CBM_MODES) / sizeof(CBM_MODES[0]))
 
 int main(int argc, char **argv) {
     argc = parse_backend_flags(argc, argv);
+    /* D1/D3: --version and --list-modes discovery flags. */
+    if (argc >= 2 && (strcmp(argv[1], "--version") == 0 || strcmp(argv[1], "-V") == 0)) {
+        printf("cbm-tool 1.0.0 (cbm-aptool-linux)\n");
+        return 0;
+    }
+    if (argc >= 2 && strcmp(argv[1], "--list-modes") == 0) {
+        printf("Available modes:\n");
+        for (size_t mi = 0; mi < CBM_MODE_COUNT; mi++)
+            printf("  %-14s %s\n", CBM_MODES[mi].name, CBM_MODES[mi].desc);
+        return 0;
+    }
     const char *command = (argc >= 2) ? argv[1] : NULL;
     int json = 0;
     argc = strip_json_flags(argc, argv, &json);
