@@ -6,6 +6,7 @@
 #include "cbm_layout.h"
 #include "cbm_tui.h"
 
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -13,6 +14,14 @@
 #include <sys/select.h>
 #include <termios.h>
 #include <unistd.h>
+
+static volatile sig_atomic_t g_tui_stop = 0;
+static volatile sig_atomic_t g_tui_resize = 0;
+
+static void tui_handle_signal(int sig) {
+    if (sig == SIGWINCH) g_tui_resize = 1;
+    else g_tui_stop = 1;
+}
 
 /* ---- strictly read-only ANSI live TUI ---------------------------------- */
 static void print_tui_usage(FILE *out, const char *prog) {
@@ -111,17 +120,51 @@ int tui_mode(int argc, char **argv) {
     st.term_width = w;
     st.term_height = h;
 
+    g_tui_stop = 0;
+    g_tui_resize = 0;
+    struct sigaction sa, old_int, old_term, old_winch;
+    memset(&sa, 0, sizeof(sa));
+    sa.sa_handler = tui_handle_signal;
+    sigemptyset(&sa.sa_mask);
+    sa.sa_flags = 0;
+    (void)sigaction(SIGINT, &sa, &old_int);
+    (void)sigaction(SIGTERM, &sa, &old_term);
+    (void)sigaction(SIGWINCH, &sa, &old_winch);
+
     int tty = isatty(STDIN_FILENO);
     struct termios saved, raw;
+    memset(&saved, 0, sizeof(saved));
     if (tty) {
-        if (tcgetattr(STDIN_FILENO, &saved) != 0) return 1;
+        if (tcgetattr(STDIN_FILENO, &saved) != 0) {
+            (void)sigaction(SIGINT, &old_int, NULL);
+            (void)sigaction(SIGTERM, &old_term, NULL);
+            (void)sigaction(SIGWINCH, &old_winch, NULL);
+            return 1;
+        }
         raw = saved;
         cfmakeraw(&raw);
-        if (tcsetattr(STDIN_FILENO, TCSANOW, &raw) != 0) return 1;
+        if (tcsetattr(STDIN_FILENO, TCSANOW, &raw) != 0) {
+            (void)sigaction(SIGINT, &old_int, NULL);
+            (void)sigaction(SIGTERM, &old_term, NULL);
+            (void)sigaction(SIGWINCH, &old_winch, NULL);
+            return 1;
+        }
     }
 
     int rc = 1;
     for (;;) {
+        if (g_tui_stop) { rc = 0; break; }
+        if (g_tui_resize) {
+            g_tui_resize = 0;
+            struct winsize ws2;
+            if (isatty(STDIN_FILENO) &&
+                ioctl(STDIN_FILENO, TIOCGWINSZ, &ws2) == 0 && ws2.ws_col && ws2.ws_row) {
+                w = ws2.ws_col;
+                h = ws2.ws_row;
+                st.term_width = w;
+                st.term_height = h;
+            }
+        }
         char *frame = cbm_tui_render(&st, w, h);
         if (!frame) {
             fprintf(stderr, "Error: out of memory rendering TUI frame\n");
@@ -144,6 +187,7 @@ int tui_mode(int argc, char **argv) {
             }
         }
         int key = getchar();
+        if (g_tui_stop) { rc = 0; break; }
         if (key == EOF || key == 'q' || key == '\033') {
             rc = 0;
             break;
@@ -153,6 +197,9 @@ int tui_mode(int argc, char **argv) {
     }
 done:
     if (tty) (void)tcsetattr(STDIN_FILENO, TCSANOW, &saved); /* always restore */
+    (void)sigaction(SIGINT, &old_int, NULL);
+    (void)sigaction(SIGTERM, &old_term, NULL);
+    (void)sigaction(SIGWINCH, &old_winch, NULL);
     return rc;
 }
 
