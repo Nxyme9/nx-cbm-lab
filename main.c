@@ -98,11 +98,19 @@ static const char CBM_TEA_KEY[] = "1a2b3c4d5e6fTENG";
  * container/diff/fuzz/doctor have no sidecar, so --json is always bare.
  * Returns the updated argc and sets *json when a bare --json was removed. */
 static int strip_json_flags(int argc, char **argv, int *json) {
-    int sidecar = 0;
-    if (argc >= 2)
-        sidecar = (strcmp(argv[1], "scan") == 0 || strcmp(argv[1], "heatmap") == 0);
+    int cmd_idx = 1;
     *json = 0;
-    for (int i = 2; i < argc;) {
+    /* --json before the command name is always the bare stdout form. */
+    while (cmd_idx < argc && strcmp(argv[cmd_idx], "--json") == 0) {
+        *json = 1;
+        for (int k = cmd_idx; k + 1 < argc; k++) argv[k] = argv[k + 1];
+        argv[--argc] = NULL;
+    }
+    int sidecar = 0;
+    if (cmd_idx < argc)
+        sidecar = (strcmp(argv[cmd_idx], "scan") == 0 ||
+                   strcmp(argv[cmd_idx], "heatmap") == 0);
+    for (int i = cmd_idx + 1; i < argc;) {
         if (strcmp(argv[i], "--json") != 0) { i++; continue; }
         if (sidecar && i + 1 < argc && argv[i + 1][0] != '-') {
             i += 2; /* --json <path> sidecar: leave both tokens to the mode */
@@ -203,11 +211,26 @@ static void json_capture_finish(cbm_json_capture_t *c, int rc,
     json_capture_copy(c->err_buf, stderr);
     (void)fflush(stderr);
     if (rc == 0) {
-        json_capture_copy(c->json_buf, stdout);
+        (void)fseek(c->json_buf, 0L, SEEK_END);
+        long sz = ftell(c->json_buf);
+        if (sz > 0) {
+            json_capture_copy(c->json_buf, stdout);
+        } else {
+            cbm_json_t j;
+            cbm_json_object_begin(&j, stdout, command ? command : "cbm-tool", "ok");
+            cbm_json_end(&j);
+        }
     } else {
-        char msg[1024];
-        json_capture_message(c->err_buf, msg, sizeof(msg));
-        cbm_json_error(stdout, command, msg[0] ? msg : "command failed");
+        /* If the mode already emitted a JSON object, preserve it. */
+        (void)fseek(c->json_buf, 0L, SEEK_END);
+        long sz = ftell(c->json_buf);
+        if (sz > 0) {
+            json_capture_copy(c->json_buf, stdout);
+        } else {
+            char msg[1024];
+            json_capture_message(c->err_buf, msg, sizeof(msg));
+            cbm_json_error(stdout, command, msg[0] ? msg : "command failed");
+        }
     }
     (void)fflush(stdout);
     (void)fclose(c->json_buf);
@@ -478,19 +501,44 @@ static const cbm_mode_entry_t CBM_MODES[] = {
 int main(int argc, char **argv) {
     argc = parse_backend_flags(argc, argv);
     /* D1/D3: --version and --list-modes discovery flags. */
+    int want_json = 0;
+    for (int i = 1; i < argc; i++)
+        if (strcmp(argv[i], "--json") == 0) { want_json = 1; break; }
     if (argc >= 2 && (strcmp(argv[1], "--version") == 0 || strcmp(argv[1], "-V") == 0)) {
-        printf("cbm-tool 1.0.0 (cbm-aptool-linux)\n");
+        if (want_json) {
+            cbm_json_t j;
+            cbm_json_object_begin(&j, stdout, "--version", "ok");
+            cbm_json_field_string(&j, "version", "1.0.0");
+            cbm_json_field_string(&j, "product", "cbm-aptool-linux");
+            cbm_json_end(&j);
+        } else {
+            printf("cbm-tool 1.0.0 (cbm-aptool-linux)\n");
+        }
         return 0;
     }
     if (argc >= 2 && strcmp(argv[1], "--list-modes") == 0) {
-        printf("Available modes:\n");
-        for (size_t mi = 0; mi < CBM_MODE_COUNT; mi++)
-            printf("  %-14s %s\n", CBM_MODES[mi].name, CBM_MODES[mi].desc);
+        if (want_json) {
+            cbm_json_t j;
+            cbm_json_object_begin(&j, stdout, "--list-modes", "ok");
+            cbm_json_array_begin(&j, "modes");
+            for (size_t mi = 0; mi < CBM_MODE_COUNT; mi++) {
+                cbm_json_element_object(&j);
+                cbm_json_field_string(&j, "name", CBM_MODES[mi].name);
+                cbm_json_field_string(&j, "description", CBM_MODES[mi].desc);
+                cbm_json_object_end(&j);
+            }
+            cbm_json_array_end(&j);
+            cbm_json_end(&j);
+        } else {
+            printf("Available modes:\n");
+            for (size_t mi = 0; mi < CBM_MODE_COUNT; mi++)
+                printf("  %-14s %s\n", CBM_MODES[mi].name, CBM_MODES[mi].desc);
+        }
         return 0;
     }
-    const char *command = (argc >= 2) ? argv[1] : NULL;
     int json = 0;
     argc = strip_json_flags(argc, argv, &json);
+    const char *command = (argc >= 2) ? argv[1] : NULL;
     cbm_json_capture_t cap;
     FILE *json_out = NULL;
     if (json && json_capture_start(&cap) != 0) json = 0; /* fall back to prose */
