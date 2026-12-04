@@ -62,6 +62,7 @@ p32(0x180, 0x400)      # VirtualSize
 p32(0x184, 0x1000)     # VirtualAddress
 p32(0x188, 0x200)      # SizeOfRawData (0x200 + 0x200 = file length)
 p32(0x18c, 0x200)      # PointerToRawData
+p32(0x19c, 0x60000020) # Characteristics: CODE|EXECUTE|READ
 p32(0x20c, 0x1060)     # export Name RVA
 p32(0x210, 1)          # Base
 p32(0x214, 1)          # NumberOfFunctions
@@ -102,6 +103,8 @@ assert not missing, missing
 for key in ("hits", "regions", "partitions"):
     if key in required:
         assert isinstance(doc[key], list), (key, type(doc[key]))
+if "candidates" in required and command == "recon":
+    assert isinstance(doc["candidates"], list), ("candidates", type(doc["candidates"]))
 if "entropy" in required and command == "heatmap":
     assert isinstance(doc["entropy"], dict), type(doc["entropy"])
 if status == "error":
@@ -170,6 +173,9 @@ run_case cdb-capture 0 cdb-capture \
     'path,capture,export,called,events' \
     ok cdb-capture "$CDB_PE" --out "$CDB_CAPTURE" --export MyExport \
     --arg0 1 --arg1 2 --arg2 3
+run_case recon 0 recon \
+    'path,image_base,size_of_image,sections,functions_scanned,candidates' \
+    ok recon "$CDB_PE"
 
 # Error paths keep their exit codes and still print a human message on stderr.
 run_case container-error 1 container error \
@@ -182,6 +188,10 @@ run_case cdb-capture-missing-pe 2 cdb-capture error \
     error cdb-capture "$SCRATCH/no-such-cdb.pe" --out "$SCRATCH/cdb-unused.txt"
 run_case cdb-capture-missing-export 1 cdb-capture error \
     error cdb-capture "$CDB_PE" --out "$SCRATCH/cdb-empty.txt" --export NoSuchExport
+run_case recon-usage 2 recon error \
+    error recon
+run_case recon-missing-pe 2 recon error \
+    error recon "$SCRATCH/no-such-recon.pe"
 
 # A missing export still publishes the header: an empty capture is a result.
 TEST cdb-capture-empty-header
