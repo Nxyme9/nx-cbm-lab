@@ -6,12 +6,15 @@
  * Z_BEST_COMPRESSION), IEND. Every chunk is length/type/data/CRC with the CRC
  * computed by zlib crc32 over type+data from crc32(0L, Z_NULL, 0).
  */
+#include <errno.h>
 #include <limits.h>
 #include <stdint.h> /* SIZE_MAX: not provided by <limits.h> on all libcs */
 #include <stdio.h>
 #include <stdarg.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #include <zlib.h>
 
 #include "png_write.h"
@@ -69,13 +72,67 @@ static int write_chunk(FILE *f, const char type[4], const unsigned char *data,
     return 0;
 }
 
-int png_write_rgb(const char *path, const unsigned char *rgb,
-                  size_t width, size_t height, char *err, size_t errlen) {
+static void parent_of(const char *path, char *out, size_t outlen) {
+    const char *slash = strrchr(path, '/');
+    if (!slash) {
+        snprintf(out, outlen, ".");
+    } else if (slash == path) {
+        snprintf(out, outlen, "/");
+    } else {
+        size_t n = (size_t)(slash - path);
+        if (n >= outlen) n = outlen - 1u;
+        memcpy(out, path, n);
+        out[n] = '\0';
+    }
+}
+
+static int same_existing_file(const char *a, const char *b) {
+    struct stat sa, sb;
+    if (stat(a, &sa) != 0 || stat(b, &sb) != 0) return 0;
+    return (sa.st_dev == sb.st_dev && sa.st_ino == sb.st_ino);
+}
+
+static int png_check_output(const char *path, const char *source,
+                            char *err, size_t errlen) {
+    if (!path || !*path || !source || !*source) {
+        seterr(err, errlen, "output path and source are required");
+        return -1;
+    }
+    struct stat pst;
+    if (stat(path, &pst) == 0 && S_ISBLK(pst.st_mode)) {
+        seterr(err, errlen, "refusing to write to block device '%s'", path);
+        return -1;
+    }
+    char src[PATH_MAX], out[PATH_MAX], parent[PATH_MAX];
+    if (!realpath(source, src)) {
+        seterr(err, errlen, "cannot resolve source '%s'", source);
+        return -1;
+    }
+    if (same_existing_file(path, source)) {
+        seterr(err, errlen, "output '%s' is the source image", path);
+        return -1;
+    }
+    if (realpath(path, out) && strcmp(out, src) == 0) {
+        seterr(err, errlen, "output '%s' resolves to the source image", path);
+        return -1;
+    }
+    parent_of(path, parent, sizeof(parent));
+    if (realpath(parent, out) && strcmp(out, src) == 0) {
+        seterr(err, errlen, "output '%s' is under the source image", path);
+        return -1;
+    }
+    return 0;
+}
+
+int png_write_rgb(const char *path, const char *source,
+                  const unsigned char *rgb, size_t width, size_t height,
+                  char *err, size_t errlen) {
     if (err && errlen) err[0] = '\0';
     if (!path || !*path || !rgb || !width || !height) {
         seterr(err, errlen, "png_write_rgb needs path, rgb and non-zero dimensions");
         return -1;
     }
+    if (png_check_output(path, source, err, errlen) != 0) return -1;
 #if SIZE_MAX > 0xffffffffULL
     if ((unsigned long long)width > 0xffffffffULL ||
         (unsigned long long)height > 0xffffffffULL) {

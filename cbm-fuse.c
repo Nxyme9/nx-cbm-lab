@@ -280,7 +280,7 @@ static int fv_make_heatmap(fv_state_t *st) {
     }
     char fdpath[64];
     (void)snprintf(fdpath, sizeof(fdpath), "/proc/self/fd/%d", fd);
-    if (png_write_rgb(fdpath, rgb, width, height, err, sizeof(err)) != 0) {
+    if (png_write_rgb(fdpath, st->source, rgb, width, height, err, sizeof(err)) != 0) {
         fprintf(stderr, "cbm-fuse: %s\n", err[0] ? err : "PNG write failed");
         (void)close(fd);
         goto out;

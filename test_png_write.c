@@ -122,7 +122,7 @@ static void test_png_signature_and_chunk_order(void) {
     gradient(rgb);
     char err[256] = {0};
     remove(path); /* a stale fixture must not make this pass */
-    int ok = (png_write_rgb(path, rgb, W, H, err, sizeof(err)) == 0);
+    int ok = (png_write_rgb(path, "/dev/null", rgb, W, H, err, sizeof(err)) == 0);
     size_t len = 0;
     unsigned char *buf = ok ? read_file(path, &len) : NULL;
     if (ok) ok = (buf != NULL);
@@ -149,7 +149,7 @@ static void test_png_ihdr_fields(void) {
     unsigned char rgb[W * H * 3u];
     gradient(rgb);
     char err[256] = {0};
-    int ok = (png_write_rgb(path, rgb, W, H, err, sizeof(err)) == 0);
+    int ok = (png_write_rgb(path, "/dev/null", rgb, W, H, err, sizeof(err)) == 0);
     size_t len = 0;
     unsigned char *buf = ok ? read_file(path, &len) : NULL;
     if (ok) ok = (buf != NULL);
@@ -176,7 +176,7 @@ static void test_png_roundtrip_rgb(void) {
     unsigned char rgb[W * H * 3u];
     gradient(rgb);
     char err[256] = {0};
-    int ok = (png_write_rgb(path, rgb, W, H, err, sizeof(err)) == 0);
+    int ok = (png_write_rgb(path, "/dev/null", rgb, W, H, err, sizeof(err)) == 0);
     unsigned char *dec = NULL;
     size_t w = 0, h = 0;
     if (ok) ok = (png_read_rgb(path, &dec, &w, &h, err, sizeof(err)) == 0);
@@ -195,7 +195,7 @@ static void test_png_filter_bytes_zero(void) {
     unsigned char rgb[W * H * 3u];
     gradient(rgb);
     char err[256] = {0};
-    int ok = (png_write_rgb(path, rgb, W, H, err, sizeof(err)) == 0);
+    int ok = (png_write_rgb(path, "/dev/null", rgb, W, H, err, sizeof(err)) == 0);
     size_t len = 0;
     unsigned char *buf = ok ? read_file(path, &len) : NULL;
     if (ok) ok = (buf != NULL);
@@ -240,13 +240,13 @@ static void test_png_rejects_zero_dimensions(void) {
     int ok = 1;
     remove(p1); remove(p2); remove(p3); remove(p4);
     memset(err, 0, sizeof(err));
-    ok = (png_write_rgb(p1, rgb, 0u, H, err, sizeof(err)) == -1 && err[0] != '\0');
+    ok = (png_write_rgb(p1, "/dev/null", rgb, 0u, H, err, sizeof(err)) == -1 && err[0] != '\0');
     memset(err, 0, sizeof(err));
-    ok = ok && (png_write_rgb(p2, rgb, W, 0u, err, sizeof(err)) == -1 && err[0] != '\0');
+    ok = ok && (png_write_rgb(p2, "/dev/null", rgb, W, 0u, err, sizeof(err)) == -1 && err[0] != '\0');
     memset(err, 0, sizeof(err));
-    ok = ok && (png_write_rgb(p3, NULL, W, H, err, sizeof(err)) == -1 && err[0] != '\0');
+    ok = ok && (png_write_rgb(p3, "/dev/null", NULL, W, H, err, sizeof(err)) == -1 && err[0] != '\0');
     memset(err, 0, sizeof(err));
-    ok = ok && (png_write_rgb(p4, rgb, (size_t)-1, 2u, err, sizeof(err)) == -1 &&
+    ok = ok && (png_write_rgb(p4, "/dev/null", rgb, (size_t)-1, 2u, err, sizeof(err)) == -1 &&
                 err[0] != '\0');
     FILE *f = NULL;
     f = fopen(p1, "rb"); if (f) { fclose(f); ok = 0; }
@@ -254,6 +254,31 @@ static void test_png_rejects_zero_dimensions(void) {
     f = fopen(p3, "rb"); if (f) { fclose(f); ok = 0; }
     f = fopen(p4, "rb"); if (f) { fclose(f); ok = 0; }
     if (ok) PASS(); else FAIL("degenerate dimensions must fail without writing a file");
+}
+
+static void test_png_refuses_source_alias(void) {
+    TEST("png_write_rgb: refuses output aliasing the source");
+    char img[256], out[256];
+    path_of(img, sizeof(img), "alias.png");
+    path_of(out, sizeof(out), "out.png");
+    unsigned char rgb[W * H * 3u];
+    gradient(rgb);
+    char err[256];
+    FILE *f = fopen(img, "wb");
+    int ok = (f != NULL);
+    if (ok) { fwrite(rgb, 1, W * H * 3u, f); fclose(f); }
+    /* source == output path */
+    memset(err, 0, sizeof(err));
+    if (ok) ok = (png_write_rgb(img, img, rgb, W, H, err, sizeof(err)) == -1 && err[0]);
+    /* symlink to source */
+    char link[256];
+    path_of(link, sizeof(link), "link.png");
+    remove(link);
+    if (ok) ok = (symlink(img, link) == 0);
+    memset(err, 0, sizeof(err));
+    if (ok) ok = (png_write_rgb(link, img, rgb, W, H, err, sizeof(err)) == -1 && err[0]);
+    remove(link);
+    if (ok) PASS(); else FAIL("png must refuse source-alias output");
 }
 
 int main(void) {
@@ -270,6 +295,7 @@ int main(void) {
     test_png_roundtrip_rgb();
     test_png_filter_bytes_zero();
     test_png_rejects_zero_dimensions();
+    test_png_refuses_source_alias();
 
     printf("\nScratch fixtures: %s\n", g_root);
     printf("Results: %d passed, %d failed\n", tests_passed, tests_failed);

@@ -111,10 +111,12 @@ size_t cbm_entropy_regions(const cbm_entropy_sample_t *samples, size_t n,
  * inferred mirrors the caller's r->inferred (regions from this module are 1).
  * D is fixed-point %u.%06u with a literal '.' (never locale-dependent).
  * block_bytes is the largest sample length (0 when n == 0). n == 0 emits
- * valid JSON with empty arrays. Returns 0 or -1 with a message in err. */
-int cbm_entropy_json(const char *path, const cbm_entropy_sample_t *samples,
-                     size_t n, const cbm_entropy_region_t *regions,
-                     size_t nregions, size_t width, size_t height,
-                     char *err, size_t errlen);
+ * valid JSON with empty arrays. source is the read-only input image; the
+ * write is refused when path aliases source or is a block device. Returns 0
+ * or -1 with a message in err. */
+int cbm_entropy_json(const char *path, const char *source,
+                     const cbm_entropy_sample_t *samples, size_t n,
+                     const cbm_entropy_region_t *regions, size_t nregions,
+                     size_t width, size_t height, char *err, size_t errlen);
 
 #endif /* ENTROPY_MAP_H */

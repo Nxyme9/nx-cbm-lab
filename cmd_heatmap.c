@@ -247,14 +247,14 @@ int heatmap_mode(int argc, char **argv, FILE *json_out) {
 
     int rc = 1;
     if (png_path) {
-        if (png_write_rgb(png_path, rgb, width, height, err, sizeof(err)) != 0) {
+        if (png_write_rgb(png_path, path, rgb, width, height, err, sizeof(err)) != 0) {
             fprintf(stderr, "Error: %s\n", err[0] ? err : "PNG write failed");
             goto out;
         }
         printf("PNG: %s\n", png_path);
     }
     if (json_path) {
-        if (cbm_entropy_json(json_path, samples, nsamples, regions, nregions,
+        if (cbm_entropy_json(json_path, path, samples, nsamples, regions, nregions,
                              width, height, err, sizeof(err)) != 0) {
             fprintf(stderr, "Error: %s\n", err[0] ? err : "JSON write failed");
             goto out;

@@ -12,6 +12,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
 
 #include "cbm_decode.h"
 #include "cbm_file.h"
@@ -407,15 +409,55 @@ static int json_string(FILE *f, const char *s, size_t max) {
     return (fputc('"', f) == EOF) ? -1 : 0;
 }
 
-int cbm_entropy_json(const char *path, const cbm_entropy_sample_t *samples,
-                     size_t n, const cbm_entropy_region_t *regions,
-                     size_t nregions, size_t width, size_t height,
-                     char *err, size_t errlen) {
+static void em_parent_of(const char *path, char *out, size_t outlen) {
+    const char *slash = strrchr(path, '/');
+    if (!slash) {
+        snprintf(out, outlen, ".");
+    } else if (slash == path) {
+        snprintf(out, outlen, "/");
+    } else {
+        size_t n = (size_t)(slash - path);
+        if (n >= outlen) n = outlen - 1u;
+        memcpy(out, path, n);
+        out[n] = '\0';
+    }
+}
+
+static int em_same_existing_file(const char *a, const char *b) {
+    struct stat sa, sb;
+    if (stat(a, &sa) != 0 || stat(b, &sb) != 0) return 0;
+    return (sa.st_dev == sb.st_dev && sa.st_ino == sb.st_ino);
+}
+
+static int em_check_output(const char *path, const char *source,
+                           char *err, size_t errlen) {
+    if (!path || !*path || !source || !*source) {
+        seterr(err, errlen, "output path and source are required");
+        return -1;
+    }
+    if (cbm_file_is_blockdev(path))
+        return seterr(err, errlen, "JSON sidecar must not be a block device: '%s'", path);
+    char src[PATH_MAX], out[PATH_MAX], parent[PATH_MAX];
+    if (!realpath(source, src))
+        return seterr(err, errlen, "cannot resolve source '%s'", source);
+    if (em_same_existing_file(path, source))
+        return seterr(err, errlen, "output '%s' is the source image", path);
+    if (realpath(path, out) && strcmp(out, src) == 0)
+        return seterr(err, errlen, "output '%s' resolves to the source image", path);
+    em_parent_of(path, parent, sizeof(parent));
+    if (realpath(parent, out) && strcmp(out, src) == 0)
+        return seterr(err, errlen, "output '%s' is under the source image", path);
+    return 0;
+}
+
+int cbm_entropy_json(const char *path, const char *source,
+                     const cbm_entropy_sample_t *samples, size_t n,
+                     const cbm_entropy_region_t *regions, size_t nregions,
+                     size_t width, size_t height, char *err, size_t errlen) {
     if (err && errlen) err[0] = '\0';
     if (!path || !path[0] || (!samples && n > 0) || (!regions && nregions > 0))
         return seterr(err, errlen, "path, samples and regions are required");
-    if (cbm_file_is_blockdev(path))
-        return seterr(err, errlen, "JSON sidecar must not be a block device: '%s'", path);
+    if (em_check_output(path, source, err, errlen) != 0) return -1;
 
     FILE *f = fopen(path, "wb");
     if (!f)

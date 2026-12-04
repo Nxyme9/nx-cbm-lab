@@ -23,10 +23,14 @@
 
 /* Write an 8-bit RGB PNG (colour type 2, bit depth 8, no interlace) to path.
  * Rejects NULL rgb, zero dimensions and dimensions whose width*height*3
- * product overflows size_t. Returns 0 on success, -1 on failure with a
- * message in err when err/errlen are non-zero. A partial file is removed. */
-int png_write_rgb(const char *path, const unsigned char *rgb,
-                  size_t width, size_t height, char *err, size_t errlen);
+ * product overflows size_t. source is the read-only input image the PNG was
+ * derived from; the write is refused when path aliases source (same inode,
+ * realpath match, or a path under source) or is a block device. Returns 0 on
+ * success, -1 on failure with a message in err when err/errlen are non-zero.
+ * A partial file is removed. */
+int png_write_rgb(const char *path, const char *source,
+                  const unsigned char *rgb, size_t width, size_t height,
+                  char *err, size_t errlen);
 
 /* Decode a PNG produced by png_write_rgb: verify the signature, walk chunks,
  * verify every CRC, require IHDR first and IEND last, accept one or more IDAT

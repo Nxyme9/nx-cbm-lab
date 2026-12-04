@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <unistd.h>
 
 #include "cbm_decode.h"
 #include "cbm_layout.h"
@@ -490,6 +491,34 @@ static void test_regions_from_synthetic_mbr(void) {
 
 /* ---- 8: deterministic, locale-free JSON -------------------------------- */
 
+static void test_json_refuses_source_alias(void) {
+    TEST("cbm_entropy_json: refuses output aliasing the source");
+    char img[256], out[256], link[256];
+    path_of(img, sizeof(img), "alias.img");
+    path_of(out, sizeof(out), "out.json");
+    path_of(link, sizeof(link), "link.json");
+    cbm_entropy_sample_t s[1];
+    cbm_entropy_region_t r[1];
+    memset(s, 0, sizeof(s));
+    s[0].length = 256; s[0].entropy = 0.0;
+    memset(r, 0, sizeof(r));
+    r[0].name = "MBR"; r[0].offset = 0; r[0].length = 512; r[0].samples = 1;
+    r[0].min = 0.0; r[0].mean = 0.0; r[0].max = 0.0; r[0].inferred = 1;
+    char err[256];
+    int ok = 1;
+    FILE *f = fopen(img, "wb");
+    if (f) { fwrite("x", 1, 1, f); fclose(f); }
+    else ok = 0;
+    memset(err, 0, sizeof(err));
+    if (ok) ok = (cbm_entropy_json(img, img, s, 1, r, 1, 2, 2, err, sizeof(err)) == -1 && err[0]);
+    remove(out); remove(link);
+    if (ok) ok = (symlink(img, link) == 0);
+    memset(err, 0, sizeof(err));
+    if (ok) ok = (cbm_entropy_json(link, img, s, 1, r, 1, 2, 2, err, sizeof(err)) == -1 && err[0]);
+    remove(link);
+    if (ok) PASS(); else FAIL("json must refuse source-alias output");
+}
+
 static void test_json_deterministic(void) {
     TEST("cbm_entropy_json: byte-identical, exact fixed-point text");
     char a[256], b[256], c[256];
@@ -524,8 +553,8 @@ static void test_json_deterministic(void) {
 
     size_t la = 0, lb = 0, lc = 0;
     unsigned char *ja = NULL, *jb = NULL, *jc = NULL;
-    int ok = (cbm_entropy_json(a, s, 4, r, 2, 2, 2, err, sizeof(err)) == 0);
-    if (ok) ok = (cbm_entropy_json(b, s, 4, r, 2, 2, 2, err, sizeof(err)) == 0);
+    int ok = (cbm_entropy_json(a, "/dev/null", s, 4, r, 2, 2, 2, err, sizeof(err)) == 0);
+    if (ok) ok = (cbm_entropy_json(b, "/dev/null", s, 4, r, 2, 2, 2, err, sizeof(err)) == 0);
     if (ok) {
         ja = read_file(a, &la);
         jb = read_file(b, &lb);
@@ -534,7 +563,7 @@ static void test_json_deterministic(void) {
               memcmp(ja, expected, sizeof(expected) - 1u) == 0);
     }
     /* n == 0 emits valid JSON with empty arrays, not a malformed document. */
-    if (ok) ok = (cbm_entropy_json(a, NULL, 0, NULL, 0, 8, 8, err, sizeof(err)) == 0);
+    if (ok) ok = (cbm_entropy_json(a, "/dev/null", NULL, 0, NULL, 0, 8, 8, err, sizeof(err)) == 0);
     if (ok) {
         free(ja); ja = read_file(a, &la);
         ok = (ja != NULL && la == sizeof(expected_empty) - 1u &&
@@ -562,7 +591,7 @@ static void test_json_deterministic(void) {
         if (chosen) {
             /* Compare against the pinned full-JSON text: ja now holds the
              * n==0 document from the previous check. */
-            ok = (cbm_entropy_json(c, s, 4, r, 2, 2, 2, err, sizeof(err)) == 0);
+            ok = (cbm_entropy_json(c, "/dev/null", s, 4, r, 2, 2, 2, err, sizeof(err)) == 0);
             if (ok) {
                 jc = read_file(c, &lc);
                 ok = (jc != NULL && lc == sizeof(expected) - 1u &&
@@ -630,6 +659,7 @@ int main(void) {
     test_downsample_total_and_deterministic();
     test_regions_from_synthetic_mbr();
     test_json_deterministic();
+    test_json_refuses_source_alias();
     test_boundary_block_sizes();
 
     printf("\nScratch fixtures: %s\n", g_root);
