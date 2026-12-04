@@ -177,6 +177,119 @@ else
     FAIL_CASE 'tui on synthetic image did not exit 0'
 fi
 
+# US15: TUI signal/resize/termios restore behavior under a pty.
+us15_tui_pty() {
+    label=$1
+    action=$2
+    TEST "tui-us15-$label"
+    if python3 - "$TOOL" "$TUI_IMG" "$action" >"$SCRATCH/tui-us15-$label.out" 2>"$SCRATCH/tui-us15-$label.err" <<'PY'
+import os, pty, select, signal, struct, subprocess, sys, termios, time, fcntl
+
+tool, img, action = sys.argv[1], sys.argv[2], sys.argv[3]
+master, slave = pty.openpty()
+# Set a known size so the TUI renders a full frame.
+fcntl.ioctl(slave, termios.TIOCSWINSZ, struct.pack('HHHH', 24, 80, 0, 0))
+attrs = termios.tcgetattr(slave)
+attrs[3] |= termios.ECHO | termios.ICANON
+termios.tcsetattr(slave, termios.TCSANOW, attrs)
+before = termios.tcgetattr(slave)
+
+p = subprocess.Popen([tool, 'tui', img], stdin=slave, stdout=slave, stderr=slave, close_fds=True)
+os.close(slave)
+
+def read_some(timeout=2.0):
+    end = time.time() + timeout
+    buf = b''
+    while time.time() < end:
+        r, _, _ = select.select([master], [], [], 0.05)
+        if r:
+            try:
+                chunk = os.read(master, 4096)
+            except OSError:
+                break
+            if not chunk:
+                break
+            buf += chunk
+            if b'CBM' in buf:
+                # give it a moment to finish frame
+                time.sleep(0.1)
+                while True:
+                    r, _, _ = select.select([master], [], [], 0.05)
+                    if not r:
+                        break
+                    try:
+                        chunk = os.read(master, 4096)
+                    except OSError:
+                        chunk = b''
+                    if not chunk:
+                        break
+                    buf += chunk
+                break
+    return buf
+
+buf = read_some()
+if b'CBM' not in buf:
+    print('no frame', file=sys.stderr)
+    sys.exit(2)
+
+if action == 'sigint':
+    os.kill(p.pid, signal.SIGINT)
+elif action == 'sigterm':
+    os.kill(p.pid, signal.SIGTERM)
+elif action == 'sigwinch':
+    fcntl.ioctl(master, termios.TIOCSWINSZ, struct.pack('HHHH', 30, 100, 0, 0))
+    os.kill(p.pid, signal.SIGWINCH)
+    time.sleep(0.2)
+    read_some(timeout=1.0)
+    os.write(master, b'q')
+else:
+    os.write(master, b'q')
+
+try:
+    rc = p.wait(timeout=5)
+except subprocess.TimeoutExpired:
+    p.kill()
+    p.wait(timeout=2)
+    print('timeout', file=sys.stderr)
+    sys.exit(3)
+
+# Drain remaining output
+time.sleep(0.05)
+try:
+    while True:
+        r, _, _ = select.select([master], [], [], 0.05)
+        if not r:
+            break
+        chunk = os.read(master, 4096)
+        if not chunk:
+            break
+except OSError:
+    pass
+
+after = termios.tcgetattr(master)
+# Restore should bring back canonical/echo flags as before.
+if (after[3] & termios.ECHO) != (before[3] & termios.ECHO):
+    print('echo not restored', file=sys.stderr)
+    sys.exit(4)
+if (after[3] & termios.ICANON) != (before[3] & termios.ICANON):
+    print('icanon not restored', file=sys.stderr)
+    sys.exit(5)
+if rc != 0:
+    print(f'rc={rc}', file=sys.stderr)
+    sys.exit(6)
+sys.exit(0)
+PY
+    then
+        PASS
+    else
+        FAIL_CASE "$(tail -1 "$SCRATCH/tui-us15-$label.err" 2>/dev/null || echo failed)"
+    fi
+}
+
+us15_tui_pty sigint sigint
+us15_tui_pty sigterm sigterm
+us15_tui_pty sigwinch-then-q sigwinch
+
 # Doctor row: dry run diagnoses a tiny synthetic regular image read-only.
 # sha256sum before/after is the published proof that no byte changed.
 TEST doctor-dry-run-readonly
