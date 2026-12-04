@@ -268,6 +268,10 @@ int recon_file(const char *path, recon_report_t *out) {
         recon_set_error(out, "recon: no executable section with code"); goto done;
     }
 
+    if ((size_t)RECON_MAX_FUNCS > SIZE_MAX / sizeof(*funcs) ||
+        (size_t)RECON_MAX_FUNCS > SIZE_MAX / sizeof(*delta_rvas)) {
+        recon_set_error(out, "recon: function table size overflow"); goto done;
+    }
     funcs = (recon_func_t *)calloc(RECON_MAX_FUNCS, sizeof(*funcs));
     delta_rvas = (uint32_t *)calloc(RECON_MAX_FUNCS, sizeof(*delta_rvas));
     if (!funcs || !delta_rvas) {

@@ -93,6 +93,10 @@ int cbm_entropy_map(const char *path, unsigned long long start_byte,
 
     unsigned char *chunk = (unsigned char *)malloc(chunk_cap);
     unsigned char *carry = (unsigned char *)malloc(carry_cap);
+    if ((unsigned long long)blocks > (unsigned long long)(SIZE_MAX / sizeof(cbm_entropy_sample_t))) {
+        free(chunk); free(carry);
+        return seterr(err, errlen, "sample count too large for allocation");
+    }
     cbm_entropy_sample_t *samples =
         (cbm_entropy_sample_t *)malloc((size_t)blocks * sizeof(*samples));
     if (!chunk || !carry || !samples) {

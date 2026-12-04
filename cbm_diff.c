@@ -4,6 +4,8 @@
 #include "cbm_decode.h"
 #include "cbm_diff.h"
 
+#include <stdint.h>
+
 #define CBM_DIFF_SIZE_MAX ((size_t)-1)
 #define CBM_DIFF_HEAT_CELLS 16u
 
@@ -128,7 +130,10 @@ void cbm_diff_print(const unsigned char *a, size_t alen,
     /* Grow until every range fits; the public API caps writes at the buffer
      * size, so a short call is indistinguishable from a genuinely small n. */
     size_t cap = 32u;
-    cbm_diff_range_t *ranges = (cbm_diff_range_t *)malloc(cap * sizeof(*ranges));
+    cbm_diff_range_t *ranges = NULL;
+    if (cap <= SIZE_MAX / sizeof(*ranges)) {
+        ranges = (cbm_diff_range_t *)malloc(cap * sizeof(*ranges));
+    }
     size_t n = 0;
     if (ranges) {
         n = cbm_diff_ranges(a, alen, b, blen, context, ranges, cap);

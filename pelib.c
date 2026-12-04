@@ -269,6 +269,9 @@ int pe_load(pe_image_t **img, const char *path, const pe_import_hook_t *hooks) {
         while (hc < PE_MAX_IMPORT_HOOKS &&
                hooks[hc].dll && hooks[hc].name && hooks[hc].fn) hc++;
         if (hc) {
+            if (hc + 1u > SIZE_MAX / sizeof *image->hooks) {
+                pe_error("hook table size overflow"); goto fail;
+            }
             image->hooks = calloc(hc + 1, sizeof *image->hooks);
             if (!image->hooks) { pe_error("out of memory"); goto fail; }
             memcpy(image->hooks, hooks, hc * sizeof *hooks);
