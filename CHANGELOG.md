@@ -1,22 +1,10 @@
 # Changelog
 
-All notable changes to this project should be documented in this file.
+## Unreleased
 
-The format is based on Keep a Changelog, and this project follows a
-human-readable versioning approach while under active research development.
-
-## [Unreleased]
-
-### Added
-- Global `--help`/`-h` and per-mode `--help`/`-h` with exit 0 (spec #3 S8).
-- `--version --json`, `--list-modes --json`, and `--help --json` emit `cbm/1` JSON.
-- Robust `--json` handling: leading `--json`, command recomputation after strip, fallback `cbm/1` ok/error when a mode writes no JSON body.
-- `.editorconfig`, `SECURITY.md`, `CONTRIBUTING.md`, and GitHub issue/PR templates (spec #3 S14).
-
-### Changed
-- Extracted CLI mode handlers into `cmd_*.c/.h` modules (D1): cdb-capture, diff, fuzz, scan, heatmap, tui, container, recon.
-- Build ratchet: `-Werror` enabled in default CFLAGS (spec #3 S1).
-
-### Fixed
-- `scan --all-hits <path>` accepted when flag appears before path (deferred minor #6).
-- PE backend missing-path error names `CBM_PE_PATH` explicitly (deferred minor #1).
+- Hardened S11 bounds/allocation guards and boundary tests across diff, entropy, recon, and pelib paths.
+- Hardened S12 fail-closed behavior: parse/usage exit-code contracts, flag/env naming in errors, and partial-output cleanup on write failures.
+- Added recon cbm/1 `--json` CLI contract coverage in `test_json_cli.sh`.
+- Wired P3 count-drift verification into CI and refreshed measured no-PE count literals.
+- CLI polish: `--quiet`, `--no-color`, and `NO_COLOR` environment support.
+- I/O safety contract documented in `docs/io-safety.md`; safety tests strengthened for read-only defaults and path/write guards.

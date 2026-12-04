@@ -64,7 +64,7 @@ static int write_regular(const char *path, long long offset,
 
 static int read_blockdev(const char *path, long long offset,
                          unsigned char *buf, size_t len) {
-    int fd = open(path, O_RDONLY);
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
     if (fd < 0) return -1;
     size_t got_total = 0;
     while (got_total < len) {
@@ -108,7 +108,7 @@ static int pwrite_chunk(const void *data, size_t len, void *ctx) {
 
 static int write_blockdev(const char *path, long long offset,
                           const unsigned char *buf, size_t len) {
-    int fd = open(path, O_WRONLY);
+    int fd = open(path, O_WRONLY | O_CLOEXEC);
     if (fd < 0) return -1;
 
     paced_writer_t pw;

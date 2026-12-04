@@ -247,7 +247,10 @@ static int parse_backend_flags(int argc, char **argv) {
     int backend = CBM_BACKEND_NATIVE; /* native is the no-PE default */
     int out = 1;                      /* preserve argv[0] */
     g_quiet = 0;
-    g_no_color = 0;
+    {
+        const char *no_color = getenv("NO_COLOR");
+        g_no_color = (no_color && no_color[0] != '\0') ? 1 : 0;
+    }
     for (int i = 1; i < argc; i++) {
         int parsed;
         if (strcmp(argv[i], "--quiet") == 0) {

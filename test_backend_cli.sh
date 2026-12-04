@@ -333,6 +333,38 @@ else
     fi
 fi
 
+TEST us9-version-flag
+if "$TOOL" --version >"$SCRATCH/us9-version.out" 2>"$SCRATCH/us9-version.err"; then
+    if grep -Fq 'cbm-tool' "$SCRATCH/us9-version.out"; then
+        PASS
+    else
+        FAIL_CASE '--version missing cbm-tool identifier'
+    fi
+else
+    FAIL_CASE '--version should exit 0'
+fi
+
+TEST us9-quiet-suppresses-banner
+if "$TOOL" --quiet --help >"$SCRATCH/us9-quiet.out" 2>"$SCRATCH/us9-quiet.err"; then
+    PASS
+else
+    FAIL_CASE '--quiet --help should exit 0'
+fi
+
+TEST us9-no-color-flag-accepted
+if "$TOOL" --no-color --help >"$SCRATCH/us9-nocolor.out" 2>"$SCRATCH/us9-nocolor.err"; then
+    PASS
+else
+    FAIL_CASE '--no-color --help should exit 0'
+fi
+
+TEST us9-no-color-env-accepted
+if NO_COLOR=1 "$TOOL" --help >"$SCRATCH/us9-nocolor-env.out" 2>"$SCRATCH/us9-nocolor-env.err"; then
+    PASS
+else
+    FAIL_CASE 'NO_COLOR=1 --help should exit 0'
+fi
+
 printf '\nScratch fixtures: %s\n' "$SCRATCH"
 printf 'Results: %d passed, %d failed, %d skipped\n' "$passed" "$failed" "$skipped"
 [ "$failed" -eq 0 ]

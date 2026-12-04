@@ -10,6 +10,7 @@
 - [gap-closure.md](gap-closure.md) — gap-closure kit and evidence rules.
 - [ARCHITECTURE.md](ARCHITECTURE.md) — architecture overview.
 - [cbm-tool.1](cbm-tool.1) — man page.
+- [../CHANGELOG.md](../CHANGELOG.md) — release/change notes.
 
 ## Tools / modes
 
