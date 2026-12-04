@@ -204,7 +204,7 @@ int scan_mode(int argc, char **argv, FILE *json_out) {
     puts("offset_bytes header_hex entropy_bits_per_byte sha256_hex token_count [offset:token]...");
     cbm_scan_print(stdout, hits, n);
     if (json_report) {
-        if (cbm_scan_write_json(json_report, hits, n, err, sizeof(err)) != 0) {
+        if (cbm_scan_write_json(json_report, path, hits, n, err, sizeof(err)) != 0) {
             fprintf(stderr, "Error: %s\n", err[0] ? err : "JSON write failed");
             goto out;
         }

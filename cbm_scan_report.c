@@ -65,13 +65,15 @@ static int json_string(FILE *f, const char *s, size_t max) {
     return (fputc('"', f) == EOF) ? -1 : 0;
 }
 
-int cbm_scan_write_json(const char *path, const cbm_scan_hit_t *hits,
-                        size_t n, char *err, size_t errlen) {
+int cbm_scan_write_json(const char *path, const char *source,
+                        const cbm_scan_hit_t *hits, size_t n,
+                        char *err, size_t errlen) {
     if (err && errlen) err[0] = '\0';
-    if (!path || !path[0] || (!hits && n > 0))
-        return seterr(err, errlen, "path and hits are required");
+    if (!path || !path[0] || !source || !source[0] || (!hits && n > 0))
+        return seterr(err, errlen, "path, source and hits are required");
     if (cbm_file_is_blockdev(path))
         return seterr(err, errlen, "JSON report must not be a block device: '%s'", path);
+    if (cbm_scan_report_check_output(path, source, err, errlen) != 0) return -1;
 
     FILE *f = fopen(path, "wb");
     if (!f)

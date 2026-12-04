@@ -24,8 +24,9 @@
  * '\\', control characters as \b \f \n \r \t or \u00xx (lowercase hex).
  * A trailing LF terminates the document. Returns 0 on success, -1 on error
  * with a message in err when err/errlen are non-zero. */
-int cbm_scan_write_json(const char *path, const cbm_scan_hit_t *hits,
-                        size_t n, char *err, size_t errlen);
+int cbm_scan_write_json(const char *path, const char *source,
+                        const cbm_scan_hit_t *hits, size_t n,
+                        char *err, size_t errlen);
 
 /* For each hit read exactly CBM_CONTAINER_SIZE bytes from source at
  * hit.offset (cbm_file_read, never a write) and write

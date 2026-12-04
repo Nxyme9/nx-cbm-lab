@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include "cbm_container.h"
 #include "cbm_file.h"
@@ -111,8 +112,8 @@ static void test_json_deterministic(void) {
     err[0] = '\0';
     size_t la = 0, lb = 0;
     unsigned char *ja = NULL, *jb = NULL;
-    int ok = (cbm_scan_write_json(a, hits, 2, err, sizeof(err)) == 0);
-    if (ok) ok = (cbm_scan_write_json(b, hits, 2, err, sizeof(err)) == 0);
+    int ok = (cbm_scan_write_json(a, "/dev/null", hits, 2, err, sizeof(err)) == 0);
+    if (ok) ok = (cbm_scan_write_json(b, "/dev/null", hits, 2, err, sizeof(err)) == 0);
     if (ok) {
         ja = read_file(a, &la);
         jb = read_file(b, &lb);
@@ -155,7 +156,7 @@ static void test_json_escape(void) {
     err[0] = '\0';
     size_t len = 0;
     unsigned char *buf = NULL;
-    int ok = (cbm_scan_write_json(path, &h, 1, err, sizeof(err)) == 0);
+    int ok = (cbm_scan_write_json(path, "/dev/null", &h, 1, err, sizeof(err)) == 0);
     if (ok) {
         buf = read_file(path, &len);
         ok = (buf != NULL);
@@ -270,6 +271,47 @@ static void test_carve_refuses_source_alias(void) {
     if (ok) PASS(); else FAIL("carve must refuse a source alias and write nothing");
 }
 
+static void test_output_refuses_symlink_alias(void) {
+    TEST("cbm_scan_report: symlink-to-source output/carve dir refused");
+    char image[512], report_link[512], carve_link[512];
+    path_of(image, sizeof(image), "symlink.img");
+    path_of(report_link, sizeof(report_link), "report-link.json");
+    path_of(carve_link, sizeof(carve_link), "carve-link");
+    const unsigned long long a = 4ULL * LBA;
+    const size_t img_len = (size_t)(a + CBM_CONTAINER_SIZE + LBA);
+    unsigned char *img = (unsigned char *)calloc(1, img_len);
+    unsigned char before[32], hash_after[32], *after = NULL;
+    size_t lsrc = 0;
+    cbm_scan_hit_t hit;
+    char err[256];
+    int ok = (img != NULL);
+    if (ok) ok = (make_container(img + a, 0x5a) == 0);
+    if (ok) ok = (write_image(image, img, img_len) == 0);
+    if (ok) cbm_fuzz_sha256(img, img_len, before);
+    base_hit(&hit, a, 0x5a);
+    set_token(&hit, 0, 0ULL, "CBM-FORE");
+
+    if (ok) ok = (symlink(image, report_link) == 0);
+    err[0] = '\0';
+    if (ok) ok = (cbm_scan_write_json(report_link, image, &hit, 1, err, sizeof(err)) == -1 &&
+                  err[0] != '\0');
+
+    if (ok) ok = (symlink(image, carve_link) == 0);
+    err[0] = '\0';
+    if (ok) ok = (cbm_scan_carve(carve_link, image, &hit, 1, err, sizeof(err)) == -1 &&
+                  err[0] != '\0');
+
+    if (ok) {
+        after = read_file(image, &lsrc);
+        ok = (after != NULL && lsrc == img_len);
+        if (ok) cbm_fuzz_sha256(after, lsrc, hash_after);
+        ok = ok && (memcmp(before, hash_after, sizeof(before)) == 0);
+    }
+    free(after);
+    free(img);
+    if (ok) PASS(); else FAIL("symlink alias to source must be refused without writes");
+}
+
 int main(void) {
     printf("=== Scan Report / Carve Tests ===\n");
     if (tea_init(NULL) != 0) {
@@ -288,6 +330,7 @@ int main(void) {
     test_json_escape();
     test_carve_names_and_bytes();
     test_carve_refuses_source_alias();
+    test_output_refuses_symlink_alias();
 
     printf("\nScratch fixtures: %s\n", g_root);
     printf("Results: %d passed, %d failed\n", tests_passed, tests_failed);
