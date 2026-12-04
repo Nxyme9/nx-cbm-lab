@@ -250,6 +250,7 @@ static int write_corpus(const char *path, const unsigned char *header,
     size_t b = fwrite(cipher, 1, body_len, f);
     int rc = (h == CBM_HEADER_SIZE && b == body_len && fflush(f) == 0) ? 0 : -1;
     if (fclose(f) != 0) rc = -1;
+    if (rc != 0) remove(path);
     return rc;
 }
 
@@ -427,6 +428,7 @@ int cbm_fuzz_run(const char *container_path, const char *out_dir,
     int write_err = (put != manifest_len || fflush(mf) != 0);
     if (fclose(mf) != 0) write_err = 1;
     if (write_err) {
+        remove(manifest_path);
         failf(err, errlen, "failed to write '%s'", manifest_path);
         goto out;
     }

@@ -576,6 +576,43 @@ static void test_json_deterministic(void) {
     if (ok) PASS(); else FAIL("JSON must be deterministic and locale-free");
 }
 
+static void test_boundary_block_sizes(void) {
+    TEST("cbm_entropy_map: block_bytes 0/1 and empty-range boundaries");
+    char p[320], err[256] = {0};
+    unsigned char buf[256];
+    memset(buf, 0xAA, sizeof(buf));
+    path_of(p, sizeof(p), "boundary.bin");
+    if (write_image(p, buf, sizeof(buf)) != 0) { FAIL("write boundary fixture"); return; }
+
+    cbm_entropy_sample_t *s = NULL;
+    size_t n = 0;
+    int ok = 1;
+
+    /* block_bytes 0 must fail closed with a clear error. */
+    if (cbm_entropy_map(p, 0, sizeof(buf), 0, &s, &n, err, sizeof(err)) == 0)
+        ok = 0;
+    free(s); s = NULL; n = 0;
+
+    /* end < start must fail closed. */
+    err[0] = '\0';
+    if (cbm_entropy_map(p, 10, 9, 1, &s, &n, err, sizeof(err)) == 0)
+        ok = 0;
+    free(s); s = NULL; n = 0;
+
+    /* block_bytes 1 on a small range should succeed with exact sample count. */
+    err[0] = '\0';
+    if (cbm_entropy_map(p, 0, 4, 1, &s, &n, err, sizeof(err)) != 0 || n != 4u || !s)
+        ok = 0;
+    else {
+        for (size_t i = 0; i < n; i++) {
+            if (s[i].offset != (unsigned long long)i || s[i].length != 1u) ok = 0;
+        }
+    }
+    free(s);
+
+    if (ok) PASS(); else FAIL("boundary block-size/range handling");
+}
+
 int main(void) {
     printf("=== Entropy Map Tests ===\n");
     char tmpl[] = "/tmp/opencode/wave5f-entropy.XXXXXX";
@@ -593,6 +630,7 @@ int main(void) {
     test_downsample_total_and_deterministic();
     test_regions_from_synthetic_mbr();
     test_json_deterministic();
+    test_boundary_block_sizes();
 
     printf("\nScratch fixtures: %s\n", g_root);
     printf("Results: %d passed, %d failed\n", tests_passed, tests_failed);

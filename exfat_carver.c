@@ -249,6 +249,7 @@ int exfat_carve(const char *path, unsigned long long base, const char *outdir,
                 free(cbuf);
                 fclose(df);
                 if (!write_ok) {
+                    remove(outpath);
                     ent.outcome = EXFAT_OUT_LOST;
                     snprintf(ent.detail, sizeof(ent.detail), "I/O error carving clusters");
                 }
