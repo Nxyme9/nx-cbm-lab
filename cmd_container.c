@@ -233,6 +233,7 @@ int container_mode(int argc, char **argv, FILE *json_out) {
         int dump_err = (put != body_len || fflush(outf) != 0);
         if (fclose(outf) != 0) dump_err = 1;
         if (dump_err) {
+            unlink(dump_plain);
             fprintf(stderr, "Error: failed to write %zu bytes to dump file '%s'\n", body_len, dump_plain);
             goto out;
         }
@@ -290,16 +291,19 @@ int container_mode(int argc, char **argv, FILE *json_out) {
         }
         printf("\nWriting re-encrypted container to '%s' ...\n", output);
         if (cbm_file_write(output, 0, reenc, CBM_CONTAINER_SIZE) != 0) {
+            unlink(output);
             fprintf(stderr, "Error: write to '%s' failed\n", output);
             goto out;
         }
         /* Read-back verification for --output (same proof as --write-back). */
         unsigned char verify_buf[CBM_CONTAINER_SIZE];
         if (cbm_file_read(output, 0, verify_buf, CBM_CONTAINER_SIZE) != 0) {
+            unlink(output);
             fprintf(stderr, "Error: failed to read back '%s' for verification\n", output);
             goto out;
         }
         if (memcmp(verify_buf, reenc, CBM_CONTAINER_SIZE) != 0) {
+            unlink(output);
             fprintf(stderr, "Error: read-back of '%s' differs from written data\n", output);
             goto out;
         }

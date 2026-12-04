@@ -622,6 +622,10 @@ int main(int argc, char **argv) {
         }
         if (has_container) {
             /* Rebuild argv as "container <path> [opts]" for container_mode. */
+            if (argc < 0 || (size_t)(argc + 1) > (size_t)-1 / sizeof(char *)) {
+                rc = 1;
+                goto done;
+            }
             char **nargv = (char **)malloc((size_t)(argc + 1) * sizeof(char *));
             if (!nargv) { rc = 1; goto done; }
             nargv[0] = argv[0];

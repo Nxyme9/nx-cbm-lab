@@ -205,9 +205,13 @@ void cbm_fuzz_mutate_body(unsigned char *body, size_t len, unsigned mutate,
 
 static int append_text(char **buf, size_t *len, size_t *cap,
                        const char *text, size_t n) {
+    if (n > (size_t)-1 - *len - 1u) return -1;
     if (*len + n + 1u > *cap) {
         size_t next = *cap ? *cap : 4096u;
-        while (next < *len + n + 1u) next *= 2u;
+        while (next < *len + n + 1u) {
+            if (next > (size_t)-1 / 2u) { next = *len + n + 1u; break; }
+            next *= 2u;
+        }
         char *grown = (char *)realloc(*buf, next);
         if (!grown) return -1;
         *buf = grown;

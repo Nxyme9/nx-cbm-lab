@@ -122,6 +122,7 @@ int cdb_capture_open(const char *path) {
     copy = malloc(n);
     if (!copy) {
         fclose(f);
+        remove(path);
         fprintf(stderr, "Error: cdb-capture --out out of memory\n");
         return -1;
     }

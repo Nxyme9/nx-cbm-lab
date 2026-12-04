@@ -458,7 +458,9 @@ int cbm_entropy_json(const char *path, const cbm_entropy_sample_t *samples,
     int flush_rc = fflush(f);
     int close_rc = fclose(f); /* always close, even when fflush fails */
     if (flush_rc != 0 || close_rc != 0) rc = -1;
-    if (rc != 0)
+    if (rc != 0) {
+        remove(path);
         return seterr(err, errlen, "failed to write JSON sidecar '%s'", path);
+    }
     return 0;
 }

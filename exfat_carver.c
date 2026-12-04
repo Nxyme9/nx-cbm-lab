@@ -46,6 +46,8 @@ void exfat_report_free(exfat_report_t *report) {
 static int append_entry(exfat_report_t *rep, const exfat_entry_t *e) {
     if (rep->count >= rep->capacity) {
         size_t want = rep->capacity ? rep->capacity * 2u : 16u;
+        if (want < rep->capacity || want > (size_t)-1 / sizeof(*rep->entries))
+            return -1;
         exfat_entry_t *grown = (exfat_entry_t *)realloc(rep->entries, want * sizeof(*grown));
         if (!grown) return -1;
         rep->entries = grown;

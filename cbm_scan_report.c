@@ -126,7 +126,10 @@ int cbm_scan_write_json(const char *path, const cbm_scan_hit_t *hits,
     }
     if (fflush(f) != 0) rc = -1;
     if (fclose(f) != 0) rc = -1;
-    if (rc != 0) return seterr(err, errlen, "failed to write JSON report '%s'", path);
+    if (rc != 0) {
+        remove(path);
+        return seterr(err, errlen, "failed to write JSON report '%s'", path);
+    }
     return 0;
 }
 
@@ -211,7 +214,12 @@ int cbm_scan_carve(const char *dir, const char *source,
                           dir, strerror(errno));
     }
 
-    size_t cap = strlen(dir) + 64u;
+    size_t dlen = strlen(dir);
+    if (dlen > (size_t)-1 - 64u) {
+        seterr(err, errlen, "carve directory path too long");
+        return -1;
+    }
+    size_t cap = dlen + 64u;
     char *outpath = (char *)malloc(cap);
     unsigned char *body = (unsigned char *)malloc(CBM_CONTAINER_SIZE);
     int rc = -1;

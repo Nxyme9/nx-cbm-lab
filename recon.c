@@ -335,7 +335,14 @@ int recon_file(const char *path, recon_report_t *out) {
         }
     }
 
-    above = (recon_candidate_t *)calloc(nfeat ? nfeat : 1u, sizeof(*above));
+    {
+        size_t want = nfeat ? (size_t)nfeat : 1u;
+        if (want > (size_t)-1 / sizeof(*above)) {
+            recon_set_error(out, "recon: candidate array size overflow");
+            goto done;
+        }
+        above = (recon_candidate_t *)calloc(want, sizeof(*above));
+    }
     if (!above) { recon_set_error(out, "recon: out of memory for candidates"); goto done; }
     for (i = 0u; i < nfeat; i++) {
         recon_candidate_t *c;
