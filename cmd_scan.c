@@ -142,7 +142,7 @@ int scan_mode(int argc, char **argv, FILE *json_out) {
         (ULLONG_MAX - (unsigned long long)(CBM_SECTOR_SIZE - 1)) /
         (unsigned long long)CBM_SECTOR_SIZE;
     if (start_lba > max_lba || end_lba > max_lba) {
-        fprintf(stderr, "Error: LBA exceeds the addressable byte range\n");
+        fprintf(stderr, "Error: --start/--end LBA exceeds the addressable byte range\n");
         return 2;
     }
     if (chunk_mib > (unsigned long long)(SIZE_MAX / 1048576ULL)) {

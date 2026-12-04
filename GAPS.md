@@ -25,15 +25,15 @@ without evidence.
 Measured on this tree from a fresh log under `/tmp/opencode/` (2026-12-03,
 `CBM_PE_PATH` unset, no vendor PE, no device):
 
-- No-PE run (`/tmp/opencode/cbm-test-2026-12-03.log`): **20 `Results:` lines
-  summing to 183 passed, 0 failed, 2 skipped**; the separately formatted
+- No-PE run (`/tmp/opencode/ci-test.log`): **20 `Results:` lines
+  summing to 187 passed, 0 failed, 2 skipped**; the separately formatted
   `test_pelib` line reads `test_pelib: 10 passed, 0 failed`.
 
 With-PE counts are not re-measured in this environment (no vendor PE
 available). Any with-PE claim must be backed by a fresh log produced with a
 user-supplied `CBM_PE_PATH`.
 
-Scope: the 183 passed / 0 failed / 2 skipped totals are sums of `Results:`
+Scope: the 187 passed / 0 failed / 2 skipped totals are sums of `Results:`
 lines only. The `test_pelib` count is from its own summary line and is outside
 those sums. The 2 skipped come from PE-gated cases in the no-PE run. All
 fixtures are synthetic regular files; no real device is touched.

@@ -58,7 +58,7 @@ int container_mode(int argc, char **argv, FILE *json_out) {
     if (!path) {
         fprintf(stderr, "Error: container mode requires <path>\n");
         print_container_usage(stderr, argv[0]);
-        return 1;
+        return 2;
     }
 
     for (int i = 3; i < argc; i++) {
@@ -67,20 +67,20 @@ int container_mode(int argc, char **argv, FILE *json_out) {
             if (++i >= argc || parse_nonneg_ll(argv[i], &offset) != 0) {
                 fprintf(stderr, "Error: --offset needs a non-negative byte count\n");
                 print_container_usage(stderr, argv[0]);
-                return 1;
+                return 2;
             }
         } else if (strcmp(a, "--output") == 0) {
             if (++i >= argc || !argv[i][0]) {
                 fprintf(stderr, "Error: --output needs a file path\n");
                 print_container_usage(stderr, argv[0]);
-                return 1;
+                return 2;
             }
             output = argv[i];
         } else if (strcmp(a, "--min-string") == 0) {
             if (++i >= argc || parse_nonneg_ll(argv[i], &min_string) != 0) {
                 fprintf(stderr, "Error: --min-string needs a non-negative length\n");
                 print_container_usage(stderr, argv[0]);
-                return 1;
+                return 2;
             }
         } else if (strcmp(a, "--write-back") == 0) {
             write_back = 1;
@@ -90,14 +90,14 @@ int container_mode(int argc, char **argv, FILE *json_out) {
             if (++i >= argc || !argv[i][0]) {
                 fprintf(stderr, "Error: --dump-plain needs a file path\n");
                 print_container_usage(stderr, argv[0]);
-                return 1;
+                return 2;
             }
             dump_plain = argv[i];
         } else if (strcmp(a, "--inject") == 0) {
             if (++i >= argc || !argv[i][0]) {
                 fprintf(stderr, "Error: --inject needs a file path\n");
                 print_container_usage(stderr, argv[0]);
-                return 1;
+                return 2;
             }
             inject = argv[i];
         } else if (strcmp(a, "--container") == 0) {
@@ -105,7 +105,7 @@ int container_mode(int argc, char **argv, FILE *json_out) {
         } else {
             fprintf(stderr, "Error: unknown container option '%s'\n", a);
             print_container_usage(stderr, argv[0]);
-            return 1;
+            return 2;
         }
     }
 
@@ -130,7 +130,7 @@ int container_mode(int argc, char **argv, FILE *json_out) {
     const char *pe_path = pe_path_from_env();
     if (cbm_backend_get() == CBM_BACKEND_PE && !pe_path) {
         fprintf(stderr, "Error: --pe-crypto requires CBM_PE_PATH (no vendor binary default)\n");
-        return 1;
+        return 2;
     }
     if (cbm_backend_get() == CBM_BACKEND_PE)
         printf("Loading TEA cores from PE: %s\n", pe_path);
@@ -152,7 +152,7 @@ int container_mode(int argc, char **argv, FILE *json_out) {
             long long _cap = 0;
             if (ioctl(_fd, BLKGETSIZE64, &_cap) == 0 && _cap > 0) {
                 if (offset < 0 || (long long)CBM_CONTAINER_SIZE > _cap - offset) {
-                    fprintf(stderr, "Error: offset %lld + %d exceeds device capacity %lld\n",
+                    fprintf(stderr, "Error: --offset %lld + %d exceeds device capacity %lld\n",
                             offset, CBM_CONTAINER_SIZE, _cap);
                     close(_fd);
                     goto out;

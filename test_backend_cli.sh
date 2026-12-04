@@ -233,6 +233,58 @@ else
     FAIL_CASE 'heatmap on synthetic image did not exit 0'
 fi
 
+# S12: fail-closed/error-naming contract - usage errors name the offending flag
+# and exit 2; no partial success is reported.
+TEST s12-scan-bad-start-names-flag
+s12_img="$SCRATCH/s12.img"
+dd if=/dev/zero of="$s12_img" bs=512 count=1 status=none
+if "$TOOL" scan "$s12_img" --start nope >"$SCRATCH/s12-scan-start.out" 2>"$SCRATCH/s12-scan-start.err"; then
+    FAIL_CASE 'scan --start nope should exit 2'
+else
+    rc=$?
+    if [ "$rc" -eq 2 ] && grep -Fq -- '--start' "$SCRATCH/s12-scan-start.err"; then
+        PASS
+    else
+        FAIL_CASE "scan --start nope: rc=$rc or missing --start in stderr"
+    fi
+fi
+
+TEST s12-container-bad-offset-names-flag
+if "$TOOL" container "$s12_img" --offset nope >"$SCRATCH/s12-cont-offset.out" 2>"$SCRATCH/s12-cont-offset.err"; then
+    FAIL_CASE 'container --offset nope should exit 2'
+else
+    rc=$?
+    if [ "$rc" -eq 2 ] && grep -Fq -- '--offset' "$SCRATCH/s12-cont-offset.err"; then
+        PASS
+    else
+        FAIL_CASE "container --offset nope: rc=$rc or missing --offset in stderr"
+    fi
+fi
+
+TEST s12-heatmap-bad-block-names-flag
+if "$TOOL" heatmap "$s12_img" --block nope >"$SCRATCH/s12-hm-block.out" 2>"$SCRATCH/s12-hm-block.err"; then
+    FAIL_CASE 'heatmap --block nope should exit 2'
+else
+    rc=$?
+    if [ "$rc" -eq 2 ] && grep -Fq -- '--block' "$SCRATCH/s12-hm-block.err"; then
+        PASS
+    else
+        FAIL_CASE "heatmap --block nope: rc=$rc or missing --block in stderr"
+    fi
+fi
+
+TEST s12-cdb-capture-missing-out-names-flag
+if "$TOOL" cdb-capture "$s12_img" >"$SCRATCH/s12-cdb.out" 2>"$SCRATCH/s12-cdb.err"; then
+    FAIL_CASE 'cdb-capture without --out should exit 2'
+else
+    rc=$?
+    if [ "$rc" -eq 2 ] && grep -Fq -- '--out' "$SCRATCH/s12-cdb.err"; then
+        PASS
+    else
+        FAIL_CASE "cdb-capture missing --out: rc=$rc or missing --out in stderr"
+    fi
+fi
+
 printf '\nScratch fixtures: %s\n' "$SCRATCH"
 printf 'Results: %d passed, %d failed, %d skipped\n' "$passed" "$failed" "$skipped"
 [ "$failed" -eq 0 ]
