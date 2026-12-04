@@ -101,6 +101,8 @@ int tea_init(const char *pe_path) {
         }
     }
     if (pe_load(&g_pe_img, pe_path, NULL) != 0) {
+        fprintf(stderr, "Error: failed to load PE backend from '%s' (set via CBM_PE_PATH or --pe-crypto path)\n",
+                pe_path ? pe_path : "(null)");
         g_pe_img = NULL;
         return -1;
     }

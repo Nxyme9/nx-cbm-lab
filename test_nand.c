@@ -70,6 +70,17 @@ static void test_join_path_exact_fit(void) {
     PASS();
 }
 
+static void test_join_path_minimal_valid(void) {
+    char dst[4]; /* "a/b" + NUL */
+    TEST("nand_info_join_path minimal valid join");
+    if (nand_info_join_path(dst, sizeof(dst), "a", "b") != 0 ||
+        strcmp(dst, "a/b") != 0) {
+        FAIL("minimal valid join should produce a/b");
+        return;
+    }
+    PASS();
+}
+
 static void test_join_path_overflow_one_byte(void) {
     char dst[sizeof("/sys/class/block/sda") - 1];
     TEST("nand_info_join_path overflow by one byte");
@@ -149,6 +160,7 @@ int main(void) {
     test_join_path_normal();
     test_join_path_base_fills_buffer();
     test_join_path_exact_fit();
+    test_join_path_minimal_valid();
     test_join_path_minimum_valid_tail();
     test_join_path_overflow_one_byte();
     test_join_path_empty_base();

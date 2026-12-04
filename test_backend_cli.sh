@@ -151,6 +151,19 @@ reject_all_hits fuzz fuzz "$FIXTURE"
 reject_all_hits heatmap heatmap "$TUI_IMG"
 reject_all_hits doctor doctor "$TUI_IMG"
 
+# Deferred minor 6: scan accepts --all-hits before the path.
+TEST scan-all-hits-before-path
+scan_ah_out="$SCRATCH/scan-all-hits-before-path.out"
+if "$TOOL" scan --all-hits "$TUI_IMG" >"$scan_ah_out" 2>&1; then
+    if grep -Fq 'Candidates:' "$scan_ah_out"; then
+        PASS
+    else
+        FAIL_CASE 'scan --all-hits <path> missing Candidates label'
+    fi
+else
+    FAIL_CASE 'scan --all-hits <path> should exit 0'
+fi
+
 # TUI row: missing device/image path is a usage error (exit 2).
 TEST tui-no-device
 tui_out="$SCRATCH/tui-no-device.out"

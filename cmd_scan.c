@@ -186,7 +186,7 @@ int scan_mode(int argc, char **argv, FILE *json_out) {
            start_lba, end_lba, start_byte, end_byte);
     printf("Chunk: %llu MiB (%zu bytes)\n", chunk_mib, chunk_bytes);
     puts("Detection: structural probe only; magic UNVERIFIED/advisory");
-    if (all_hits) puts("Hits: exhaustive (--all-hits; candidates only)");
+    if (all_hits) puts("Candidates: exhaustive (--all-hits; candidates only)");
     if (tea_init(pe_path) != 0) {
         fprintf(stderr, "Error: failed to initialize crypto backend\n");
         return 1;
