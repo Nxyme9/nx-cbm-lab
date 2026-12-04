@@ -285,6 +285,54 @@ else
     fi
 fi
 
+TEST s12-diff-missing-args-exit2
+if "$TOOL" diff >"$SCRATCH/s12-diff.out" 2>"$SCRATCH/s12-diff.err"; then
+    FAIL_CASE 'diff with no args should exit 2'
+else
+    rc=$?
+    if [ "$rc" -eq 2 ] && grep -Fq 'diff requires' "$SCRATCH/s12-diff.err"; then
+        PASS
+    else
+        FAIL_CASE "diff missing args: rc=$rc or missing message in stderr"
+    fi
+fi
+
+TEST s12-fuzz-bad-mutate-names-flag
+if "$TOOL" fuzz "$s12_img" --mutate nope --rounds 1 --seed 1 --out "$SCRATCH" >"$SCRATCH/s12-fuzz.out" 2>"$SCRATCH/s12-fuzz.err"; then
+    FAIL_CASE 'fuzz --mutate nope should exit 2'
+else
+    rc=$?
+    if [ "$rc" -eq 2 ] && grep -Fq -- '--mutate' "$SCRATCH/s12-fuzz.err"; then
+        PASS
+    else
+        FAIL_CASE "fuzz --mutate nope: rc=$rc or missing --mutate in stderr"
+    fi
+fi
+
+TEST s12-recon-bad-top-names-flag
+if "$TOOL" recon "$s12_img" --top nope >"$SCRATCH/s12-recon.out" 2>"$SCRATCH/s12-recon.err"; then
+    FAIL_CASE 'recon --top nope should exit 2'
+else
+    rc=$?
+    if [ "$rc" -eq 2 ] && grep -Fq -- '--top' "$SCRATCH/s12-recon.err"; then
+        PASS
+    else
+        FAIL_CASE "recon --top nope: rc=$rc or missing --top in stderr"
+    fi
+fi
+
+TEST s12-heatmap-unknown-option-names-flag
+if "$TOOL" heatmap "$s12_img" --bogus >"$SCRATCH/s12-hm-unk.out" 2>"$SCRATCH/s12-hm-unk.err"; then
+    FAIL_CASE 'heatmap --bogus should exit 2'
+else
+    rc=$?
+    if [ "$rc" -eq 2 ] && grep -Fq -- '--bogus' "$SCRATCH/s12-hm-unk.err"; then
+        PASS
+    else
+        FAIL_CASE "heatmap --bogus: rc=$rc or missing --bogus in stderr"
+    fi
+fi
+
 printf '\nScratch fixtures: %s\n' "$SCRATCH"
 printf 'Results: %d passed, %d failed, %d skipped\n' "$passed" "$failed" "$skipped"
 [ "$failed" -eq 0 ]

@@ -103,7 +103,7 @@ Requires gcc with 32-bit support (`gcc -m32`), make and zlib (`-lz`).
 
 Measured on this tree (2026-12-04, `CBM_PE_PATH` unset, no vendor PE, no
 device) from a fresh log at `/tmp/opencode/ci-test.log`:
-**20 `Results:` lines summing to 187 passed, 0 failed, 2 skipped**. The
+**20 `Results:` lines summing to 191 passed, 0 failed, 2 skipped**. The
 separately formatted `test_pelib` line reads `test_pelib: 10 passed, 0 failed`
 (10 without PE); that count is outside the `Results:` sums.
 

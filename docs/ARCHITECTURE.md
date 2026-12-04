@@ -42,7 +42,7 @@ evidence-based claims.
 ## Measured counts (no-PE, 2026-12-04)
 
 Fresh log: `/tmp/opencode/ci-test.log` (`CBM_PE_PATH` unset, no
-device). **20 `Results:` lines summing to 187 passed, 0 failed, 2 skipped**.
+device). **20 `Results:` lines summing to 191 passed, 0 failed, 2 skipped**.
 Separately formatted `test_pelib: 10 passed, 0 failed` (10 without PE) is
 outside the `Results:` sums. With-PE counts require a fresh log with a
 user-supplied `CBM_PE_PATH`.

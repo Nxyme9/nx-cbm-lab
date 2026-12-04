@@ -71,7 +71,7 @@ int fuzz_mode(int argc, char **argv, FILE *json_out) {
     const char *pe_path = pe_path_from_env();
     if (cbm_backend_get() == CBM_BACKEND_PE && !pe_path) {
         fprintf(stderr, "Error: --pe-crypto requires CBM_PE_PATH (no vendor binary default)\n");
-        return 1;
+        return 2;
     }
     printf("=== Fuzz Mode: %s ===\n", path);
     print_backend();
